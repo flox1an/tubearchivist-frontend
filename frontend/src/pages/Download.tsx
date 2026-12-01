@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Download as DownloadIcon, LayoutGrid, List, LoaderCircle, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, Download as DownloadIcon, LayoutGrid, List, LoaderCircle, Plus, RefreshCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { ConfigType } from './Home';
 import loadDownloadQueue from '../api/loader/loadDownloadQueue';
 import { OutletContextType } from './Base';
@@ -62,6 +62,7 @@ const Download = () => {
   const [addAsForce, setAddAsForce] = useState(false);
   const [showQueueActions, setShowQueueActions] = useState(false);
   const [searchInput, setSearchInput] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const downloadPending = useTaskRunning('download:run');
   const rescanPending = useTaskRunning('download:scan');
@@ -156,6 +157,24 @@ const Download = () => {
     refreshDownloadQueue();
   };
 
+  // The bulk endpoints accept status, channel, type and (update only) error, but not the
+  // search text. While a search is active, "all" would reach beyond the visible results.
+  const bulkBlockedBySearch = searchInput.trim() !== '';
+  const activeFilters = [
+    showIgnored ? 'ignored' : 'pending',
+    vidTypeFilterFromUrl,
+    channelFilterFromUrl && channelAggsList?.find(c => c.key[1] === channelFilterFromUrl)?.key[0],
+    errorFilterFromUrl === 'true' ? 'errors only' : null,
+    errorFilterFromUrl === 'false' ? 'without errors' : null,
+  ].filter(Boolean);
+  const hasQueueFilters = !!(vidTypeFilterFromUrl || channelFilterFromUrl || errorFilterFromUrl || searchInput);
+  const clearQueueFilters = () => {
+    const params = new URLSearchParams(searchParams);
+    ['vid-type', 'channel', 'error', 'page'].forEach(key => params.delete(key));
+    setSearchInput('');
+    setSearchParams(params);
+  };
+
   const setFilter = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams);
     if (value === null) params.delete(key);
@@ -203,7 +222,10 @@ const Download = () => {
         </form>
       )}
       <div className="downloads-toolbar-wrap" onKeyDown={event => { if (event.key === 'Escape') { setShowQueueActions(false); setShowDeleteConfirm(false); } }}>
-      <div className="downloads-toolbar">
+      <button className="chip downloads-filters-toggle" aria-expanded={filtersOpen} aria-controls="downloads-toolbar" onClick={() => setFiltersOpen(!filtersOpen)}>
+        <SlidersHorizontal size={16} /> Filters{activeFilters.length > 1 || searchInput ? ` (${activeFilters.length - 1 + (searchInput ? 1 : 0)})` : ''}
+      </button>
+      <div id="downloads-toolbar" className={`downloads-toolbar${filtersOpen ? ' open' : ''}`}>
         <div className="downloads-filter-group" aria-label="Queue status">
           {([['Pending', false], ['Ignored', true]] as const).map(([label, value]) => <button key={label} className="chip" aria-pressed={showIgnored === value} onClick={() => { handleUserConfigUpdate({ show_ignored_only: value }); setFilter('ignored', String(value)); }}>{label}</button>)}
         </div>
@@ -226,18 +248,27 @@ const Download = () => {
         <div className="downloads-menu">
           <button className="chip" aria-expanded={showQueueActions} onClick={() => { setShowQueueActions(!showQueueActions); setShowDeleteConfirm(false); }}>Bulk actions <ChevronDown size={16} /></button>
           {showQueueActions && <div className="menu" role="menu">
-            {showIgnored ? <button role="menuitem" onClick={() => { handleBulkStatusUpdate('pending'); setShowQueueActions(false); }}>Add all to pending</button> : <>
-              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('ignore'); setShowQueueActions(false); }}>Ignore all</button>
-              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('priority'); setShowQueueActions(false); }}>Download all now</button>
-              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('clear_error'); setShowQueueActions(false); }}>Clear errors</button>
+            <p className="downloads-scope">
+              {bulkBlockedBySearch
+                ? 'Clear the search to use bulk actions. They cannot be limited to search results.'
+                : <>Applies to all {downloadCount ?? 0}{downloadCount === 10000 ? '+' : ''} items: {activeFilters.join(', ')}.</>}
+            </p>
+            {showIgnored ? <button role="menuitem" disabled={bulkBlockedBySearch} onClick={() => { handleBulkStatusUpdate('pending'); setShowQueueActions(false); }}>Add all to pending</button> : <>
+              <button role="menuitem" disabled={bulkBlockedBySearch} onClick={() => { handleBulkStatusUpdate('ignore'); setShowQueueActions(false); }}>Ignore all</button>
+              <button role="menuitem" disabled={bulkBlockedBySearch} onClick={() => { handleBulkStatusUpdate('priority'); setShowQueueActions(false); }}>Download all now</button>
+              <button role="menuitem" disabled={bulkBlockedBySearch} onClick={() => { handleBulkStatusUpdate('clear_error'); setShowQueueActions(false); }}>Clear errors</button>
             </>}
-            {showDeleteConfirm ? <div className="downloads-confirm"><span>Forget all items matching status, channel and type? The error filter is not applied.</span><button className="btn-danger" onClick={async () => { await deleteDownloadQueueByFilter(showIgnoredFilter, channelFilterFromUrl, vidTypeFilterFromUrl); refreshDownloadQueue(); setShowDeleteConfirm(false); setShowQueueActions(false); }}>Confirm forget</button><button onClick={() => setShowDeleteConfirm(false)}>Cancel</button></div> : <button role="menuitem" className="downloads-danger" onClick={() => setShowDeleteConfirm(true)}><Trash2 size={16} /> Forget all</button>}
+            {showDeleteConfirm ? <div className="downloads-confirm"><span>Forget {downloadCount ?? 0} items ({activeFilters.join(', ')})? This removes them from the queue.</span><button className="btn-danger" onClick={async () => { await deleteDownloadQueueByFilter(showIgnoredFilter, channelFilterFromUrl, vidTypeFilterFromUrl); refreshDownloadQueue(); setShowDeleteConfirm(false); setShowQueueActions(false); }}>Confirm forget</button><button onClick={() => setShowDeleteConfirm(false)}>Cancel</button></div> : <button role="menuitem" className="downloads-danger" disabled={bulkBlockedBySearch || !!errorFilterFromUrl} title={errorFilterFromUrl ? 'Forget cannot be limited to errors. Remove the error filter first.' : undefined} onClick={() => setShowDeleteConfirm(true)}><Trash2 size={16} /> Forget all</button>}
           </div>}
         </div>
       </div>
       {downloadList && (downloadList.length ? <div className={`vgrid ${isGridView ? 'grid' : 'list'} downloads-grid`} style={isGridView ? { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, max(200px, calc(${100 / userConfig.grid_items}% - 16px))), 1fr))` } : undefined}>
         {downloadList.map(download => <DownloadListItem key={`${download.channel_id}_${download.timestamp}_${download.youtube_id}`} download={download} setRefresh={refreshDownloadQueue} />)}
-      </div> : <div className="empty-state">Queue is empty. Add videos or rescan your subscriptions.</div>)}
+      </div> : <div className="empty-state">
+        {hasQueueFilters
+          ? <>Nothing in the queue matches {activeFilters.join(', ')}{searchInput && <> and “{searchInput}”</>}. <button className="btn-ghost" onClick={clearQueueFilters}>Clear filters</button></>
+          : 'Queue is empty. Add videos or rescan your subscriptions.'}
+      </div>)}
       {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
     </div>
   );
