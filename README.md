@@ -9,17 +9,25 @@ configuration, development, image publication and updates.
 
 ## Screenshots
 
-### Sign in
+### Archive
 
-![Sign-in screen](docs/screenshots/login.png)
+![Archive overview](docs/screenshots/home.webp)
+
+### Channel
+
+![Channel and its archived videos](docs/screenshots/channel.webp)
 
 ### Video playback
 
-![Video player and video details](docs/screenshots/video.png)
+![Video player and video details](docs/screenshots/video.webp)
 
 ### Downloads
 
-![Download queue and filters](docs/screenshots/downloads.png)
+![Download queue and filters](docs/screenshots/downloads.webp)
+
+### Sign in
+
+![Sign-in screen](docs/screenshots/login.webp)
 
 
 This project retains the upstream Git history and is distributed under the
