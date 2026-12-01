@@ -53,6 +53,20 @@ type VideoPlayerProps = {
 export type SkippedSegmentType = { from: number; to: number };
 export type SponsorSegmentsSkippedType = Record<string, SkippedSegmentType>;
 
+// Labels and colors follow the SponsorBlock extension.
+const SEGMENT_CATEGORIES: Record<string, { label: string; color: string }> = {
+  sponsor: { label: 'Sponsor', color: '#00d400' },
+  selfpromo: { label: 'Self-promotion', color: '#ffff00' },
+  interaction: { label: 'Interaction reminder', color: '#cc00ff' },
+  intro: { label: 'Intro', color: '#00ffff' },
+  outro: { label: 'Outro', color: '#0202ed' },
+  preview: { label: 'Preview / recap', color: '#008fd6' },
+  music_offtopic: { label: 'Non-music section', color: '#ff9900' },
+  filler: { label: 'Filler', color: '#7300ff' },
+  poi_highlight: { label: 'Highlight', color: '#ff1684' },
+  exclusive_access: { label: 'Exclusive access', color: '#008a5c' },
+};
+
 function Control({
   label,
   shortcut,
@@ -162,7 +176,8 @@ export default function VideoPlayer({
   const codecProbe = (video.streams || []).map(stream => CODEC_MIME[stream.codec]).filter(Boolean);
   const unsupportedCodecs =
     codecProbe.length > 0 &&
-    document.createElement('video').canPlayType(`video/mp4; codecs="${codecProbe.join(', ')}"`) === '';
+    document.createElement('video').canPlayType(`video/mp4; codecs="${codecProbe.join(', ')}"`) ===
+      '';
 
   const showControls = () => {
     setVisible(true);
@@ -610,8 +625,8 @@ export default function VideoPlayer({
         />
         {unsupportedCodecs && (
           <p className="player-unsupported">
-            This device can't decode this video ({codecs.join(', ')}). Re-download it as H.264
-            with AAC audio to play it on iOS.
+            This device can't decode this video ({codecs.join(', ')}). Re-download it as H.264 with
+            AAC audio to play it on iOS.
           </p>
         )}
         {!started && !playing && (
@@ -676,6 +691,7 @@ export default function VideoPlayer({
                   style={{
                     left: `${duration ? clamp((segment.segment[0] / duration) * 100, 0, 100) : 0}%`,
                     width: `${duration ? clamp(((segment.segment[1] - segment.segment[0]) / duration) * 100, 0, 100) : 0}%`,
+                    background: SEGMENT_CATEGORIES[segment.category]?.color,
                   }}
                 />
               ))}
@@ -687,6 +703,18 @@ export default function VideoPlayer({
                 className="player-time-tooltip"
                 style={{ left: `${clamp(hover * 100, 3, 97)}%` }}
               >
+                {(() => {
+                  const at = hover * duration;
+                  const hovered = sponsorBlock?.segments.find(
+                    s => at >= s.segment[0] && at <= s.segment[1],
+                  );
+                  return hovered ? (
+                    <>
+                      {SEGMENT_CATEGORIES[hovered.category]?.label ?? hovered.category}
+                      <br />
+                    </>
+                  ) : null;
+                })()}
                 {time(hover * duration)}
               </span>
             )}
@@ -879,26 +907,6 @@ export default function VideoPlayer({
       </div>
       {sponsorBlock?.is_enabled && (
         <div id="sponsorblock" className="player-notices muted">
-          {!sponsorBlock.segments.length && (
-            <p>
-              <Info size={16} />{' '}
-              <span>
-                This video doesn't have any sponsor segments added. To add a segment go to{' '}
-                <a
-                  href={`https://www.youtube.com/watch?v=${video.youtube_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  this video on YouTube
-                </a>{' '}
-                and add a segment using the{' '}
-                <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener noreferrer">
-                  SponsorBlock
-                </a>{' '}
-                extension.
-              </span>
-            </p>
-          )}
           {sponsorBlock.has_unlocked && (
             <p>
               <CircleHelp size={16} />{' '}
