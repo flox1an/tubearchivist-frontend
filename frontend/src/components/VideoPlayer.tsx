@@ -27,6 +27,16 @@ import type { SponsorBlockType } from '../pages/Video';
 import { useUiPrefsStore } from '../stores/UiPrefsStore';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3];
+// MP4 codec strings for the streams TubeArchivist reports, so the browser can be asked
+// whether it decodes the file before it silently fails (Safari/iOS rejects VP9/AV1 with Opus).
+const CODEC_MIME: Record<string, string> = {
+  h264: 'avc1.640028',
+  hevc: 'hvc1.1.6.L93.B0',
+  vp9: 'vp09.00.10.08',
+  av1: 'av01.0.08M.08',
+  aac: 'mp4a.40.2',
+  opus: 'opus',
+};
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const time = (value: number) => formatTime(Number.isFinite(value) ? Math.max(0, value) : 0);
 
@@ -148,6 +158,11 @@ export default function VideoPlayer({
   const tracks = video.subtitles || [];
   const source = `${getApiUrl()}${video.media_url}`;
   const initialPosition = params.get('t') ?? String(video.player?.position || '');
+  const codecs = [...new Set((video.streams || []).map(stream => stream.codec))];
+  const codecProbe = (video.streams || []).map(stream => CODEC_MIME[stream.codec]).filter(Boolean);
+  const unsupportedCodecs =
+    codecProbe.length > 0 &&
+    document.createElement('video').canPlayType(`video/mp4; codecs="${codecProbe.join(', ')}"`) === '';
 
   const showControls = () => {
     setVisible(true);
@@ -593,6 +608,12 @@ export default function VideoPlayer({
             }
           }}
         />
+        {unsupportedCodecs && (
+          <p className="player-unsupported">
+            This device can't decode this video ({codecs.join(', ')}). Re-download it as H.264
+            with AAC audio to play it on iOS.
+          </p>
+        )}
         {!started && !playing && (
           <button
             type="button"
