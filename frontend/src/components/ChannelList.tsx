@@ -60,8 +60,17 @@ const ChannelList = ({ channelList, refreshChannelList }: ChannelListProps) => {
                         channelThumbUrl={channel.channel_thumb_url}
                       />
                     </Link>
-                    <Link to={Routes.Channel(channel.channel_id)}>{channel.channel_name}</Link>
-                    {channel.channel_subscribed && <span className="status-pill">Subscribed</span>}
+                    <div className="channel-table-title">
+                      <Link to={Routes.Channel(channel.channel_id)}>{channel.channel_name}</Link>
+                      {channel.channel_subscribed && (
+                        <span className="status-pill">Subscribed</span>
+                      )}
+                      <span className="channel-table-subs">
+                        {channel.channel_subs != null
+                          ? `${channel.channel_subs.toLocaleString()} subscribers`
+                          : ''}
+                      </span>
+                    </div>
                   </div>
                 </td>
                 <td className="col-desc">

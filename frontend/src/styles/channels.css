@@ -149,9 +149,23 @@
   margin: 0;
   border: 0;
 }
-.channel-table-name a:not(.channel-card-avatar) {
+.channel-table-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.channel-table-title a {
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+.channel-table-subs {
+  display: none;
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 .channel-table-desc {
   display: -webkit-box;
@@ -393,11 +407,18 @@
     font-size: 1.7rem;
   }
   .channel-table .col-desc,
-  .channel-table .col-updated {
+  .channel-table .col-updated,
+  .channel-table .col-num {
     display: none;
   }
   .channel-table .col-channel {
     width: auto;
+  }
+  .channel-table .col-action {
+    width: 140px;
+  }
+  .channel-table-subs {
+    display: block;
   }
   .playlist-card.list {
     grid-template-columns: minmax(120px, 40%) 1fr;
