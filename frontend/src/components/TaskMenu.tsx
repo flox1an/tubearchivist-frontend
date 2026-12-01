@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { ListChecks, LoaderCircle, Square } from 'lucide-react';
+import { ListChecks, Square } from 'lucide-react';
 import stopTaskByName from '../api/actions/stopTaskByName';
 import { useTaskStore } from '../stores/TaskStore';
 
@@ -36,7 +36,7 @@ const TaskMenu = () => {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {tasks.length ? <LoaderCircle className="task-spin" size={20} /> : <ListChecks size={20} />}
+        <ListChecks size={20} />
         {tasks.length > 0 && <span className="task-badge">{tasks.length}</span>}
       </button>
       {open && (

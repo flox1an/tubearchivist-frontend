@@ -339,14 +339,6 @@
   line-height: 16px;
   text-align: center;
 }
-.task-spin {
-  animation: task-spin 1.2s linear infinite;
-}
-@keyframes task-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .task-popover {
   position: absolute;
   right: 0;
