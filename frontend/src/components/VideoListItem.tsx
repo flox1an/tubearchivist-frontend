@@ -68,6 +68,8 @@ const VideoListItem = ({
   }, [menuOpen]);
 
   const { player, channel } = video;
+  // Shorts in the grid are narrow: drop duration, date, and the actions menu to leave room for the title.
+  const compact = shorts && viewStyle !== 'list';
   const isSelected = selectedVideoIds.includes(video.youtube_id);
   const progress = player.watched ? 100 : (player.progress ?? 0);
   const videoUrl = playlistVideoUrl(video.youtube_id, playlistId);
@@ -105,7 +107,9 @@ const VideoListItem = ({
   ];
 
   return (
-    <article className={`vcard ${viewStyle} ${shorts ? 'is-short' : ''} ${player.watched ? 'is-watched' : ''}`}>
+    <article
+      className={`vcard ${viewStyle} ${shorts ? 'is-short' : ''} ${player.watched ? 'is-watched' : ''}`}
+    >
       <Link
         to={videoUrl}
         className="vcard-thumb"
@@ -117,7 +121,9 @@ const VideoListItem = ({
         }}
       >
         <VideoThumbnail videoThumbUrl={video.vid_thumb_url} />
-        {player.duration_str && <span className="vcard-duration">{player.duration_str}</span>}
+        {!compact && player.duration_str && (
+          <span className="vcard-duration">{player.duration_str}</span>
+        )}
         {player.watched && (
           <span className="vcard-stamp">
             <Check size={12} strokeWidth={3} /> Watched
@@ -152,51 +158,57 @@ const VideoListItem = ({
           <Link to={videoUrl} className="vcard-title" title={video.title}>
             {video.title}
           </Link>
-          <Link to={Routes.Channel(channel.channel_id)} className="vcard-channel">
-            {channel.channel_name}
-          </Link>
-          <span className="vcard-meta">
-            {formatDate(video.published)}
-            {viewStyle === 'list' && video.stats?.view_count > 0 && (
-              <>
-                {' '}
-                ·{' '}
-                {Intl.NumberFormat(undefined, { notation: 'compact' }).format(
-                  video.stats.view_count,
-                )}{' '}
-                views
-              </>
+          <div className="vcard-byline">
+            <Link to={Routes.Channel(channel.channel_id)} className="vcard-channel">
+              {channel.channel_name}
+            </Link>
+            {!compact && (
+              <span className="vcard-meta">
+                {formatDate(video.published)}
+                {viewStyle === 'list' && video.stats?.view_count > 0 && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    {Intl.NumberFormat(undefined, { notation: 'compact' }).format(
+                      video.stats.view_count,
+                    )}{' '}
+                    views
+                  </>
+                )}
+              </span>
             )}
-          </span>
+          </div>
         </div>
 
-        <div className="vcard-menu" ref={menuRef}>
-          <button
-            className="icon-btn"
-            aria-label="More actions"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(open => !open)}
-          >
-            <MoreVertical size={18} />
-          </button>
-          {menuOpen && (
-            <div className="menu" role="menu">
-              {actions.map(({ label, icon: Icon, run }) => (
-                <button
-                  key={label}
-                  role="menuitem"
-                  onClick={async () => {
-                    setMenuOpen(false);
-                    await run();
-                    refreshVideoList(true);
-                  }}
-                >
-                  <Icon size={16} aria-hidden /> {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {!compact && (
+          <div className="vcard-menu" ref={menuRef}>
+            <button
+              className="icon-btn"
+              aria-label="More actions"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(open => !open)}
+            >
+              <MoreVertical size={18} />
+            </button>
+            {menuOpen && (
+              <div className="menu" role="menu">
+                {actions.map(({ label, icon: Icon, run }) => (
+                  <button
+                    key={label}
+                    role="menuitem"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await run();
+                      refreshVideoList(true);
+                    }}
+                  >
+                    <Icon size={16} aria-hidden /> {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

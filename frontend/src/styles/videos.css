@@ -138,6 +138,11 @@
   line-height: 1.35;
   margin-bottom: 2px;
 }
+.vcard-byline {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
 .vcard-channel,
 .vcard-meta {
   color: var(--text-muted);
@@ -150,7 +155,12 @@
   color: var(--text);
 }
 .vcard-meta {
+  flex: none;
   font-variant-numeric: tabular-nums;
+}
+.vcard-meta::before {
+  content: '·';
+  margin-right: 6px;
 }
 
 .vcard-menu {
