@@ -9,9 +9,9 @@ configuration, development, image publication and updates.
 
 ## Screenshots
 
-### Archive
+### Sign in
 
-![Archive overview with recent videos and viewing history](docs/screenshots/home.png)
+![Sign-in screen](docs/screenshots/login.png)
 
 ### Video playback
 
