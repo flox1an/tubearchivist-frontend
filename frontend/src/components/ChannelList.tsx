@@ -1,3 +1,4 @@
+import formatDate from '../functions/formatDates';
 import { Link } from 'react-router-dom';
 import { ChannelType } from '../pages/Channels';
 import Routes from '../configuration/routes/RouteList';
@@ -44,11 +45,27 @@ const ChannelList = ({ channelList, refreshChannelList }: ChannelListProps) => {
               <h3>
                 <Link to={Routes.Channel(channel.channel_id)}>{channel.channel_name}</Link>
               </h3>
-              {channel.channel_subs != null && (
+              {viewStyle !== 'list' && channel.channel_subs != null && (
                 <p className="muted">{channel.channel_subs.toLocaleString()} subscribers</p>
               )}
               {channel.channel_subscribed && <span className="status-pill">Subscribed</span>}
+              {viewStyle === 'list' && channel.channel_description && (
+                <p className="channel-card-desc">{channel.channel_description}</p>
+              )}
             </div>
+            {viewStyle === 'list' && (
+              <div className="channel-card-stats">
+                <span>
+                  {channel.channel_subs != null ? channel.channel_subs.toLocaleString() : '–'}{' '}
+                  subscribers
+                </span>
+                <span>
+                  {channel.channel_last_refresh
+                    ? `Updated ${formatDate(channel.channel_last_refresh)}`
+                    : ''}
+                </span>
+              </div>
+            )}
             {isAdmin && (
               <button
                 onClick={async () => {

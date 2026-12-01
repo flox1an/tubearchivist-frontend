@@ -38,6 +38,7 @@
 }
 .collection-grid.list {
   grid-template-columns: 1fr;
+  gap: 0.6rem;
 }
 .channel-card,
 .playlist-card {
@@ -120,19 +121,55 @@
   align-items: center;
 }
 .channel-card.list .channel-card-banner {
-  width: 180px;
-  flex: 0 0 180px;
+  display: none;
 }
 .channel-card.list .channel-card-body {
   flex: 1;
+  flex-wrap: nowrap;
   align-items: center;
+  gap: 1rem;
   padding: 0;
 }
 .channel-card.list .channel-card-avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+}
+.channel-card.list .channel-card-info {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.6rem;
+  margin: 0;
+  padding-top: 0;
+}
+.channel-card.list .channel-card-info h3 {
   margin: 0;
 }
-.channel-card.list .channel-card-info,
+.channel-card.list .channel-card-desc {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-card-stats {
+  flex: none;
+  display: flex;
+  gap: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.channel-card-stats span {
+  min-width: 120px;
+  text-align: right;
+}
 .channel-card.list .channel-card-body > button {
+  flex: none;
   margin: 0;
   padding-top: 0;
 }
@@ -342,31 +379,6 @@
 .playlist-videos {
   min-width: 0;
 }
-.activity-notification {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  overflow: hidden;
-  padding: 0.75rem 1rem 1rem;
-  margin: 1rem 0;
-  background: var(--surface-2);
-  border-radius: var(--radius);
-}
-.activity-notification p {
-  flex: 1;
-  margin: 0;
-  color: var(--text-muted);
-}
-.activity-progress {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--accent);
-  max-width: 100%;
-}
 @media (max-width: 1099px) {
   .playlist-page {
     grid-template-columns: 1fr;
@@ -391,7 +403,7 @@
   .channel-identity h1 {
     font-size: 1.7rem;
   }
-  .channel-card.list .channel-card-banner {
+  .channel-card-stats span:last-child {
     display: none;
   }
   .playlist-card.list {
