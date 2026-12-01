@@ -34,8 +34,6 @@ const router = createBrowserRouter(
     {
       path: Routes.Home,
       loader: async () => {
-        console.log('------------ after reload');
-
         let authData;
 
         try {
