@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle, Download, ListPlus, MoreHorizontal, Star } from 'lucide-react';
 import loadVideoById, { VideoResponseType } from '../api/loader/loadVideoById';
 import loadVideoListByFilter from '../api/loader/loadVideoListByPage';
@@ -126,6 +126,7 @@ const Video = () => {
     response: ApiResponseType<PlaylistType>;
   }>();
   const [commentsResponse, setCommentsResponse] = useState<ApiResponseType<CommentsResponseType>>();
+  const playlistListRef = useRef<HTMLOListElement>(null);
   const { data: video, error: videoError } = videoResponse ?? {};
 
   useEffect(() => {
@@ -179,6 +180,14 @@ const Video = () => {
   }, [activePlaylistId]);
 
   useEffect(() => {
+    const list = playlistListRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !current) return;
+    const offset = current.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += offset - (list.clientHeight - current.offsetHeight) / 2;
+  }, [videoId, activePlaylist?.response.data?.playlist_id]);
+
+  useEffect(() => {
     localStorage.setItem('playlistAutoplay', playlistAutoplay.toString());
     localStorage.setItem('playlistIdForAutoplay', playlistAutoplay ? playlistIdForAutoplay : '');
   }, [playlistAutoplay, playlistIdForAutoplay]);
@@ -198,6 +207,7 @@ const Video = () => {
   const playlistIndex =
     playlist?.playlist_entries.findIndex(entry => entry.youtube_id === videoId) ?? -1;
   const refresh = () => setRefreshVideoList(true);
+
   return (
     <div
       className={`watch-page${theater ? ' is-theater' : ''}`}
@@ -503,7 +513,7 @@ const Video = () => {
                     />
                     Autoplay
                   </label>
-                  <ol className="watch-playlist-items">
+                  <ol className="watch-playlist-items" ref={playlistListRef}>
                     {playlist.playlist_entries.map((entry, index) => (
                       <li key={`${entry.youtube_id}-${index}`}>
                         {entry.downloaded ? (
