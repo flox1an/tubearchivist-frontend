@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react-swc';
 import checker from 'vite-plugin-checker';
 
 // Backend for the dev server; override with TA_BACKEND=http://host:port npm run dev
-const backend = process.env.TA_BACKEND ?? 'http://dxp4800.tail238b01.ts.net:8020';
+const backend = process.env.TA_BACKEND ?? 'http://localhost:8000';
 
 // Django CSRF checks Origin/Referer against the backend host, so rewrite them.
 const proxy: ProxyOptions = {
@@ -26,7 +26,7 @@ export default defineConfig({
     watch: {
       usePolling: true,
     },
-    proxy: { '/api': proxy, '/media': proxy },
+    proxy: { '/api': proxy, '/media': proxy, '/admin': proxy, '/static': proxy },
   },
   build: {
     sourcemap: true,
