@@ -390,6 +390,27 @@
   color: inherit;
   text-decoration: underline;
 }
+.player-segment-list summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.player-segment-list ul {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.player-segment-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.player-segment-swatch {
+  flex: 0 0 12px;
+  height: 12px;
+  border-radius: 3px;
+}
 @media (max-width: 680px) {
   .player-desktop {
     display: none;

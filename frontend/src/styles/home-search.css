@@ -137,6 +137,7 @@
 .search-tabs {
   overflow-x: auto;
   margin: 20px 0 28px;
+  padding-bottom: 4px;
 }
 .search-results section {
   margin-bottom: 36px;

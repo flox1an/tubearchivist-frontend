@@ -323,6 +323,18 @@ textarea {
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
   scrollbar-width: none;
+  /* fade the right edge only while more tabs are scrolled out of view; without overflow the
+     scroll timeline is inactive and no mask applies */
+  animation: tabs-edge linear both;
+  animation-timeline: scroll(self inline);
+}
+@keyframes tabs-edge {
+  from {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  to {
+    mask-image: linear-gradient(to right, #000, #000);
+  }
 }
 .tab {
   flex: none;
@@ -351,5 +363,39 @@ textarea {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* touch devices: 44px minimum targets (the desktop sizes stay compact) */
+@media (pointer: coarse) {
+  button,
+  .btn,
+  .chip,
+  .pagination-page {
+    min-height: 44px;
+  }
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select {
+    min-height: 44px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 22px;
+    height: 22px;
+  }
+  .player-button {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .app-footer a,
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

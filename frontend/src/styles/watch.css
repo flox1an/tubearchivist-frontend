@@ -323,8 +323,11 @@
 .watch-playlist-item[aria-current='true'] .watch-playlist-index {
   color: var(--accent);
 }
-.watch-playlist-item.is-unavailable {
-  opacity: 0.6;
+.watch-playlist-item.is-unavailable img {
+  opacity: 0.5;
+}
+.watch-playlist-item.is-unavailable .watch-compact-text strong {
+  color: var(--text-muted);
 }
 .watch-playlist-index {
   width: 1.5em;

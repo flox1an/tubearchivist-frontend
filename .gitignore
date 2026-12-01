@@ -14,3 +14,6 @@ backend/.env
 node_modules
 
 .editorconfig
+
+# impeccable design critique reports
+.impeccable/

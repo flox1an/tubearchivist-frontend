@@ -907,6 +907,31 @@ export default function VideoPlayer({
       </div>
       {sponsorBlock?.is_enabled && (
         <div id="sponsorblock" className="player-notices muted">
+          {sponsorBlock.segments.length > 0 && (
+            <details className="player-segment-list">
+              <summary>
+                {sponsorBlock.segments.length} SponsorBlock{' '}
+                {sponsorBlock.segments.length === 1 ? 'segment' : 'segments'}
+              </summary>
+              <ul>
+                {sponsorBlock.segments.map(segment => (
+                  <li key={segment.UUID}>
+                    <span
+                      className="player-segment-swatch"
+                      style={{ background: SEGMENT_CATEGORIES[segment.category]?.color }}
+                      aria-hidden
+                    />
+                    <span>
+                      {SEGMENT_CATEGORIES[segment.category]?.label ?? segment.category}
+                      {', '}
+                      {time(segment.segment[0])} to {time(segment.segment[1])}
+                      {segment.actionType === 'skip' ? ' (skipped)' : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {sponsorBlock.has_unlocked && (
             <p>
               <CircleHelp size={16} />{' '}

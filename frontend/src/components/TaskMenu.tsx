@@ -60,8 +60,8 @@ const TaskMenu = () => {
               {task.api_stop && task.command !== 'STOP' && (
                 <button
                   className="icon-btn"
-                  aria-label="Stop task"
-                  title="Stop task"
+                  aria-label={`Stop ${task.title}`}
+                  title={`Stop ${task.title}`}
                   onClick={() => stopTaskByName(task.id)}
                 >
                   <Square size={16} />
