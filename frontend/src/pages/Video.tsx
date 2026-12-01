@@ -590,8 +590,10 @@ const Video = () => {
                         to={Routes.Video(entry.youtube_id)}
                       >
                         <VideoThumbnail videoThumbUrl={entry.vid_thumb} />
-                        <span>{label as string}</span>
-                        <strong>{entry.title}</strong>
+                        <span className="watch-compact-text">
+                          <span>{label as string}</span>
+                          <strong>{entry.title}</strong>
+                        </span>
                       </Link>
                     ),
                 )}

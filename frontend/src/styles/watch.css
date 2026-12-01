@@ -284,7 +284,7 @@
   padding: 14px;
   margin-bottom: 16px;
 }
-.watch-playlist > a,
+.watch-playlist > a:not(.watch-nav-row),
 .watch-rail-meta {
   display: block;
 }
@@ -342,17 +342,9 @@
 }
 .watch-nav-row {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   padding: 6px 0;
-  font-size: 0.85rem;
-}
-.watch-nav-row span {
-  color: var(--text-muted);
-}
-.watch-nav-row strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .watch-compact {
   display: flex;
@@ -360,7 +352,8 @@
   margin-bottom: 10px;
 }
 .watch-nav-row img {
-  width: 72px;
+  width: 96px;
+  flex: 0 0 96px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: var(--radius-sm);
