@@ -36,6 +36,7 @@ export default function MembershipAppsettings({ show_help_text }: { show_help_te
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [isLoadingSync, setIsLoadingSync] = useState(false);
   const [subSyncMessage, setSubSyncMessage] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const deleteMembershipToken = async () => {
     await APIClient('/api/appsettings/membership/token/', { method: 'DELETE' });
@@ -111,129 +112,34 @@ export default function MembershipAppsettings({ show_help_text }: { show_help_te
     }
   };
 
-  const handleInputChange = (value: string) => {
-    setNewToken(value);
-  };
 
   return (
-    <>
-      <h2>Membership</h2>
-      {show_help_text && (
-        <div className="help-text">
-          <p>
-            Unlock additional perks by sponsoring this project. More details on{' '}
-            <a href="https://members.tubearchivist.com/" target="_blank" rel="noopener noreferrer">
-              members.tubearchivist.com
-            </a>
-            .
-          </p>
-          <ul>
-            <li>
-              Enter the API token from{' '}
-              <a href="https://members.tubearchivist.com/profile">
-                members.tubearchivist.com/profile
-              </a>
-              .
-            </li>
-            <li>Click on validate to verify everything is working.</li>
-            <li>
-              Setup the{' '}
-              <a href="https://github.com/tubearchivist/members" target="_blank">
-                Client Container
-              </a>
-              .
-            </li>
-            <li>
-              If you are subscribed to less channels than your sponsor tier allows, you can directly
-              sync all your subscriptions here.
-            </li>
-            <ul>
-              <li>Repeat the sync after changing subscriptions here.</li>
-              <li>
-                That will unsubscribe from channels on the membership platform if you are no longer
-                subscribed here.
-              </li>
-            </ul>
-          </ul>
-        </div>
-      )}
-      <div className="settings-box-wrapper">
-        <div>
-          <p>Membership API key</p>
-        </div>
-        <div>
-          <input
-            type={inputType}
-            value={newToken || membershipApiToken || ''}
-            onChange={e => handleInputChange(e.target.value)}
-          />
-          <div className="button-box">
-            {(membershipApiToken || newToken) && (
-              <button onClick={toggleShowKey}>{inputType === 'password' ? 'Show' : 'Hide'}</button>
-            )}
-            {newToken && (
-              <>
-                <button onClick={updateToken}>Save</button>
-                <button onClick={() => setNewToken(null)}>Cancel</button>
-              </>
-            )}
-            {membershipApiToken && (
-              <button className="danger-button" onClick={deleteMembershipToken}>
-                Delete
-              </button>
-            )}
+    <section className="settings-section">
+      <header><h2>Membership</h2></header>
+      <div className="settings-section-body">
+        <div className="setting-row">
+          <div className="setting-label">
+            <strong>Membership API key</strong>
+            {show_help_text && <small>Unlock perks by <a href="https://members.tubearchivist.com/" target="_blank" rel="noreferrer">sponsoring the project</a>. Enter the token from your <a href="https://members.tubearchivist.com/profile">membership profile</a>, validate it, and set up the <a href="https://github.com/tubearchivist/members" target="_blank" rel="noreferrer">Client Container</a>.</small>}
+          </div>
+          <div className="setting-control">
+            <input aria-label="Membership API key" type={inputType} value={newToken ?? membershipApiToken ?? ''} onChange={e => setNewToken(e.target.value)} />
+            {(membershipApiToken || newToken) && <button onClick={toggleShowKey}>{inputType === 'password' ? 'Show' : 'Hide'}</button>}
+            {newToken && <><button className="btn-primary" onClick={updateToken}>Save</button><button onClick={() => setNewToken(null)}>Cancel</button></>}
+            {membershipApiToken && (confirmDelete ? <><span>Delete membership key?</span><button className="btn-danger" onClick={async () => { await deleteMembershipToken(); setConfirmDelete(false); }}>Confirm delete</button><button onClick={() => setConfirmDelete(false)}>Cancel</button></> : <button className="btn-danger" onClick={() => setConfirmDelete(true)}>Delete</button>)}
           </div>
         </div>
-        {membershipApiToken && (
-          <>
-            <div>
-              <p>Your Profile</p>
-            </div>
-            <div>
-              <div className="button-box">
-                {isLoadingProfile ? (
-                  <LoadingIndicator />
-                ) : (
-                  <button onClick={fetchProfile}>Validate</button>
-                )}
-                {isLoadingSync ? (
-                  <LoadingIndicator />
-                ) : (
-                  <button onClick={fetchSyncSubscriptions}>Sync Subscriptions</button>
-                )}
-              </div>
-              {profileResponseError && <p className="danger-zone">Error: {profileResponseError}</p>}
-              {profileResponse && (
-                <>
-                  <p>
-                    Username: {profileResponse.user.username}
-                    <br />
-                    Sponsortier: {profileResponse.sponsor_tier.name} -{' '}
-                    {profileResponse.sponsor_tier.description}
-                    <br />
-                    Subscriptions: {profileResponse.subscription_count}/
-                    {profileResponse.sponsor_tier.max_subs}
-                    <br />
-                    Socket:{' '}
-                    {profileResponse.is_connected ? (
-                      'Established'
-                    ) : (
-                      <>
-                        Not established. Make sure the{' '}
-                        <a href="https://github.com/tubearchivist/members" target="_blank">
-                          Client Container
-                        </a>{' '}
-                        is connected.
-                      </>
-                    )}
-                  </p>
-                </>
-              )}
-              {subSyncMessage && <p>Sync: {subSyncMessage}</p>}
-            </div>
-          </>
-        )}
+        {membershipApiToken && <div className="setting-row">
+          <div className="setting-label"><strong>Your profile</strong>{show_help_text && <small>If your subscription count is below your sponsor tier limit, sync your subscriptions here. Repeat after changing subscriptions; channels no longer subscribed here will be unsubscribed on the membership platform.</small>}</div>
+          <div className="setting-control">
+            {isLoadingProfile ? <LoadingIndicator /> : <button onClick={fetchProfile}>Validate</button>}
+            {isLoadingSync ? <LoadingIndicator /> : <button onClick={fetchSyncSubscriptions}>Sync subscriptions</button>}
+            {profileResponseError && <p className="danger-zone">Error: {profileResponseError}</p>}
+            {profileResponse && <p>Username: {profileResponse.user.username}<br />Sponsor tier: {profileResponse.sponsor_tier.name} - {profileResponse.sponsor_tier.description}<br />Subscriptions: {profileResponse.subscription_count}/{profileResponse.sponsor_tier.max_subs}<br />Socket: {profileResponse.is_connected ? 'Established' : <>Not established. Make sure the <a href="https://github.com/tubearchivist/members" target="_blank" rel="noreferrer">Client Container</a> is connected.</>}</p>}
+            {subSyncMessage && <p>Sync: {subSyncMessage}</p>}
+          </div>
+        </div>}
       </div>
-    </>
+    </section>
   );
 }

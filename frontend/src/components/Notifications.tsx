@@ -3,7 +3,7 @@ import loadNotifications, {
   NotificationPages,
   NotificationResponseType,
 } from '../api/loader/loadNotifications';
-import iconStop from '/img/icon-stop.svg';
+import { Square } from 'lucide-react';
 import stopTaskByName from '../api/actions/stopTaskByName';
 import { ApiResponseType } from '../functions/APIClient';
 
@@ -54,12 +54,8 @@ const Notifications = ({
   return (
     <>
       {notificationResponseData?.map(notification => (
-        <div
-          id={notification.id}
-          className={`notification ${notification.level}`}
-          key={notification.id}
-        >
-          <h3>{notification.title}</h3>
+        <div id={notification.id} className="activity-notification" key={notification.id}>
+          <strong>{notification.title}</strong>
           <p>
             {notification.messages.map?.(message => {
               return (
@@ -70,21 +66,20 @@ const Notifications = ({
               );
             }) || notification.messages}
           </p>
-          <div className="task-control-icons">
-            {notification['api_stop'] && notification.command !== 'STOP' && (
-              <img
-                src={iconStop}
-                id="stop-icon"
-                title="Stop Task"
-                alt="stop icon"
-                onClick={async () => {
-                  await stopTaskByName(notification.id);
-                }}
-              />
-            )}
-          </div>
+          {notification['api_stop'] && notification.command !== 'STOP' && (
+            <button
+              className="icon-btn"
+              aria-label="Stop task"
+              title="Stop task"
+              onClick={async () => {
+                await stopTaskByName(notification.id);
+              }}
+            >
+              <Square size={16} />
+            </button>
+          )}
           <div
-            className="notification-progress-bar"
+            className="activity-progress"
             style={{ width: `${notification.progress * 100 || 0}%` }}
           ></div>
         </div>

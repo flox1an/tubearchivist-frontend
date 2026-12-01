@@ -1,0 +1,9 @@
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-tubearchivist-frontend:local}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    environment:
+      TA_BACKEND: ${TA_BACKEND:?Set TA_BACKEND to the existing backend HTTP origin}

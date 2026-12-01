@@ -1,4 +1,4 @@
-import { Link, Outlet, useOutletContext, useParams } from 'react-router-dom';
+import { NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import Routes from '../configuration/routes/RouteList';
 import { OutletContextType } from './Base';
 import Notifications from '../components/Notifications';
@@ -9,6 +9,9 @@ import loadChannelById, { ChannelResponseType } from '../api/loader/loadChannelB
 import useIsAdmin from '../functions/useIsAdmin';
 import { ApiResponseType } from '../functions/APIClient';
 import NotFound from './NotFound';
+import ChannelIcon from '../components/ChannelIcon';
+import loadChannelAggs from '../api/loader/loadChannelAggs';
+import updateChannelSubscription from '../api/actions/updateChannelSubscription';
 
 type ChannelParams = {
   channelId: string;
@@ -22,6 +25,7 @@ const ChannelBase = () => {
   const [channelResponse, setChannelResponse] = useState<ApiResponseType<ChannelResponseType>>();
   const [channelNav, setChannelNav] = useState<ApiResponseType<ChannelNavResponseType>>();
   const [startNotification, setStartNotification] = useState(false);
+  const [videoCount, setVideoCount] = useState<number>();
 
   const { data: channelResponseData, error: channelResponseError } = channelResponse ?? {};
   const { data: channelNavData } = channelNav ?? {};
@@ -36,6 +40,8 @@ const ChannelBase = () => {
 
       const channelNavResponse = await loadChannelNav(channelId);
       setChannelNav(channelNavResponse);
+      const aggs = await loadChannelAggs(channelId);
+      setVideoCount(aggs.data?.total_items.value);
     })();
   }, [channelId]);
 
@@ -51,45 +57,68 @@ const ChannelBase = () => {
 
   return (
     <>
-      <div className="boxed-content">
-        <div className="channel-banner">
-          <Link to={Routes.ChannelVideo(channelId)}>
-            <ChannelBanner channelId={channelId} channelBannerUrl={channel?.channel_banner_url} />
-          </Link>
+      <div className="page channel-header">
+        <div className="channel-header-banner">
+          <ChannelBanner channelId={channelId} channelBannerUrl={channel?.channel_banner_url} />
         </div>
-        <div className="info-box-item child-page-nav">
-          <Link to={Routes.ChannelVideo(channelId)}>
-            <h3>Videos</h3>
-          </Link>
+        {channel && (
+          <div className="channel-identity">
+            <div className="channel-header-avatar">
+              <ChannelIcon channelId={channelId} channelThumbUrl={channel.channel_thumb_url} />
+            </div>
+            <div>
+              <h1>{channel.channel_name}</h1>
+              <p className="muted">
+                {channel.channel_subs != null &&
+                  `${channel.channel_subs.toLocaleString()} subscribers`}
+                {videoCount != null && ` · ${videoCount.toLocaleString()} videos`}
+              </p>
+            </div>
+            {isAdmin && (
+              <button
+                onClick={async () => {
+                  await updateChannelSubscription(channelId, !channel.channel_subscribed);
+                  setChannelResponse(await loadChannelById(channelId));
+                }}
+              >
+                {channel.channel_subscribed ? 'Unsubscribe' : 'Subscribe'}
+              </button>
+            )}
+          </div>
+        )}
+        <nav className="tabs" aria-label="Channel sections">
+          <NavLink className="tab" end to={Routes.ChannelVideo(channelId)}>
+            Videos
+          </NavLink>
           {has_streams && (
-            <Link to={Routes.ChannelStream(channelId)}>
-              <h3>Streams</h3>
-            </Link>
+            <NavLink className="tab" to={Routes.ChannelStream(channelId)}>
+              Streams
+            </NavLink>
           )}
           {has_shorts && (
-            <Link to={Routes.ChannelShorts(channelId)}>
-              <h3>Shorts</h3>
-            </Link>
+            <NavLink className="tab" to={Routes.ChannelShorts(channelId)}>
+              Shorts
+            </NavLink>
           )}
           {has_playlists && (
-            <Link to={Routes.ChannelPlaylist(channelId)}>
-              <h3>Playlists</h3>
-            </Link>
+            <NavLink className="tab" to={Routes.ChannelPlaylist(channelId)}>
+              Playlists
+            </NavLink>
           )}
-          <Link to={Routes.ChannelAbout(channelId)}>
-            <h3>About</h3>
-          </Link>
+          <NavLink className="tab" to={Routes.ChannelAbout(channelId)}>
+            About
+          </NavLink>
           {has_pending && isAdmin && (
-            <Link to={Routes.DownloadsByChannelId(channelId)}>
-              <h3>Downloads</h3>
-            </Link>
+            <NavLink className="tab" to={Routes.DownloadsByChannelId(channelId)}>
+              Downloads
+            </NavLink>
           )}
           {has_ignored && isAdmin && (
-            <Link to={Routes.IgnoredByChannelId(channelId)}>
-              <h3>Ignored</h3>
-            </Link>
+            <NavLink className="tab" to={Routes.IgnoredByChannelId(channelId)}>
+              Ignored
+            </NavLink>
           )}
-        </div>
+        </nav>
 
         <Notifications
           pageName="channel"

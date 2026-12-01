@@ -1,16 +1,12 @@
 import { useOutletContext } from 'react-router-dom';
 import loadChannelList, { ChannelsListResponse } from '../api/loader/loadChannelList';
-import iconGridView from '/img/icon-gridview.svg';
-import iconListView from '/img/icon-listview.svg';
-import iconAdd from '/img/icon-add.svg';
-import iconFilter from '/img/icon-filter.svg';
+import { LayoutGrid, List } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Pagination from '../components/Pagination';
 import { OutletContextType } from './Base';
 import ChannelList from '../components/ChannelList';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
 import Notifications from '../components/Notifications';
-import Button from '../components/Button';
 import updateBulkChannelSubscriptions from '../api/actions/updateBulkChannelSubscriptions';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUserConfigStore } from '../stores/UserConfigStore';
@@ -52,7 +48,6 @@ const Channels = () => {
     useState<ApiResponseType<ChannelsListResponse>>();
   const [showAddForm, setShowAddForm] = useState(false);
   const [refresh, setRefresh] = useState(true);
-  const [showFilterItems, setShowFilterItems] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [channelsToSubscribeTo, setChannelsToSubscribeTo] = useState('');
 
@@ -81,133 +76,107 @@ const Channels = () => {
   }, [refresh, userConfig.show_subed_only, currentPage, pagination?.current_page]);
 
   return (
-    <>
+    <div className="page">
       <title>TA | Channels</title>
       <ScrollToTopOnNavigate />
-      <div className="boxed-content">
-        <div className="title-split">
-          <div className="title-bar">
-            <h1>Channels</h1>
-          </div>
-          {isAdmin && (
-            <div className="title-split-form">
-              <img
-                id="animate-icon"
-                onClick={() => {
-                  setShowAddForm(!showAddForm);
-                }}
-                src={iconAdd}
-                alt="add-icon"
-                title="Subscribe to Channels"
-              />
-
-              {showAddForm && (
-                <div className="show-form">
-                  <div>
-                    <label>Subscribe to channels:</label>
-
-                    <textarea
-                      value={channelsToSubscribeTo}
-                      onChange={e => {
-                        setChannelsToSubscribeTo(e.currentTarget.value);
-                      }}
-                      rows={3}
-                      placeholder="Input channel ID, URL or Video of a channel"
-                    />
-                  </div>
-
-                  <Button
-                    label="Subscribe"
-                    type="submit"
-                    onClick={async () => {
-                      if (channelsToSubscribeTo.trim()) {
-                        await updateBulkChannelSubscriptions(channelsToSubscribeTo, true);
-
-                        setShowNotification(true);
-                        setShowAddForm(false);
-                      }
-                    }}
-                  />
-                </div>
-              )}
-            </div>
+      <div className="page-head">
+        <h1>
+          Channels{' '}
+          {pagination?.total_hits != null && (
+            <span className="collection-total">{pagination.total_hits}</span>
           )}
-        </div>
-
-        <Notifications
-          pageName="all"
-          update={showNotification}
-          setShouldRefresh={isDone => {
-            if (!isDone) {
-              setRefresh(true);
-            }
-          }}
-        />
-
-        <div className="view-controls">
-          <div className="view-icons">
-            {showFilterItems && (
-              <div>
-                <span>Filter:</span>
-                <select
-                  value={
-                    userConfig.show_subed_only === null ? '' : userConfig.show_subed_only.toString()
-                  }
-                  onChange={event => {
-                    handleUserConfigUpdate({
-                      show_subed_only:
-                        event.target.value === '' ? null : event.target.value === 'true',
-                    });
-                    setRefresh(true);
-                  }}
-                >
-                  <option value="">All subscribe state</option>
-                  <option value="true">Subscribed only</option>
-                  <option value="false">Unsubscribed only</option>
-                </select>
-              </div>
-            )}
-            <img
-              src={iconFilter}
-              alt="icon filter"
-              onClick={() => setShowFilterItems(!showFilterItems)}
-            />
-
-            <img
-              src={iconGridView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_channel: ViewStylesEnum.Grid as ViewStylesType,
-                });
-              }}
-              data-origin="channel"
-              alt="grid view"
-            />
-            <img
-              src={iconListView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_channel: ViewStylesEnum.List as ViewStylesType,
-                });
-              }}
-              data-origin="channel"
-              data-value="list"
-              alt="list view"
-            />
-          </div>
-        </div>
-
-        <div className={`channel-list ${userConfig.view_style_channel}`}>
-          <ChannelList channelList={channels} refreshChannelList={setRefresh} />
-        </div>
-
-        {pagination && (
-          <div className="boxed-content">
-            <Pagination pagination={pagination} setPage={setCurrentPage} />
-          </div>
+        </h1>
+        {isAdmin && (
+          <button
+            className="btn-primary"
+            aria-expanded={showAddForm}
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
+            Subscribe
+          </button>
         )}
       </div>
-    </>
+      {isAdmin && showAddForm && (
+        <form
+          className="collection-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            if (channelsToSubscribeTo.trim()) {
+              await updateBulkChannelSubscriptions(channelsToSubscribeTo, true);
+              setShowNotification(true);
+              setShowAddForm(false);
+              setChannelsToSubscribeTo('');
+            }
+          }}
+        >
+          <label htmlFor="channel-subscribe">Subscribe to channels</label>
+          <textarea
+            id="channel-subscribe"
+            rows={3}
+            value={channelsToSubscribeTo}
+            onChange={e => setChannelsToSubscribeTo(e.target.value)}
+            placeholder="Channel IDs, URLs or video URLs"
+          />
+          <button className="btn-primary">Subscribe</button>
+        </form>
+      )}
+      <Notifications
+        pageName="all"
+        update={showNotification}
+        setShouldRefresh={isDone => {
+          if (!isDone) setRefresh(true);
+        }}
+      />
+      <div className="collection-controls">
+        <div className="collection-chips">
+          {(
+            [
+              ['All', null],
+              ['Subscribed', true],
+              ['Not subscribed', false],
+            ] as const
+          ).map(([label, value]) => (
+            <button
+              key={label}
+              className="chip"
+              aria-pressed={userConfig.show_subed_only === value}
+              onClick={() => {
+                handleUserConfigUpdate({ show_subed_only: value });
+                setRefresh(true);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div>
+          <button
+            className="icon-btn"
+            aria-label="Grid view"
+            aria-pressed={userConfig.view_style_channel === ViewStylesEnum.Grid}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_channel: ViewStylesEnum.Grid as ViewStylesType })
+            }
+          >
+            <LayoutGrid size={19} />
+          </button>
+          <button
+            className="icon-btn"
+            aria-label="List view"
+            aria-pressed={userConfig.view_style_channel === ViewStylesEnum.List}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_channel: ViewStylesEnum.List as ViewStylesType })
+            }
+          >
+            <List size={19} />
+          </button>
+        </div>
+      </div>
+      <div className={`collection-grid ${userConfig.view_style_channel}`}>
+        <ChannelList channelList={channels} refreshChannelList={setRefresh} />
+      </div>
+      {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+    </div>
   );
 };
 

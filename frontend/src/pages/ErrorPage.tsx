@@ -1,5 +1,5 @@
-import { useRouteError } from 'react-router-dom';
-import Colours from '../configuration/colours/Colours';
+import { Link, useRouteError } from 'react-router-dom';
+import Routes from '../configuration/routes/RouteList';
 
 // This is not always the correct response
 type ErrorType = {
@@ -13,19 +13,19 @@ const ErrorPage = () => {
   console.error('ErrorPage', error);
 
   return (
-    <>
-      <title>TA | Oops!</title>
-      <Colours />
-
-      <div id="error-page" style={{ margin: '10%' }}>
-        <h1>Oops!</h1>
-        <p>Sorry, an unexpected error has occurred.</p>
-        <p>
-          <i>{error?.statusText}</i>
-          <i>{error?.message}</i>
-        </p>
+    <main className="auth-screen">
+      <title>TA | Error</title>
+      <div className="auth-card">
+        <h1>Something broke</h1>
+        <p className="muted">An unexpected error occurred while loading this page.</p>
+        {(error?.statusText || error?.message) && (
+          <code className="auth-error">{error.statusText || error.message}</code>
+        )}
+        <Link className="btn btn-primary" to={Routes.Home}>
+          Back to home
+        </Link>
       </div>
-    </>
+    </main>
   );
 };
 

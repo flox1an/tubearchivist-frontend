@@ -1,19 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Check, CheckCircle, Download, ListPlus, MoreHorizontal, Star } from 'lucide-react';
 import loadVideoById, { VideoResponseType } from '../api/loader/loadVideoById';
-import { Fragment, useEffect, useState } from 'react';
+import loadVideoListByFilter from '../api/loader/loadVideoListByPage';
 import VideoPlayer from '../components/VideoPlayer';
-import iconEye from '/img/icon-eye.svg';
-import iconThumb from '/img/icon-thumb.svg';
-import iconStarFull from '/img/icon-star-full.svg';
-import iconStarEmpty from '/img/icon-star-empty.svg';
-import iconStarHalf from '/img/icon-star-half.svg';
-import iconClose from '/img/icon-close.svg';
-import iconUnseen from '/img/icon-unseen.svg';
-import iconSeen from '/img/icon-seen.svg';
 import Routes from '../configuration/routes/RouteList';
 import Linkify from '../components/Linkify';
 import loadSimilarVideosById from '../api/loader/loadSimilarVideosById';
-import VideoList from '../components/VideoList';
 import updateWatchedState from '../api/actions/updateWatchedState';
 import humanFileSize from '../functions/humanFileSize';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
@@ -24,27 +17,24 @@ import formatDate from '../functions/formatDates';
 import formatNumbers from '../functions/formatNumbers';
 import queueReindex from '../api/actions/queueReindex';
 import GoogleCast from '../components/GoogleCast';
-import WatchedCheckBox from '../components/WatchedCheckBox';
-import convertStarRating from '../functions/convertStarRating';
 import loadPlaylistList, { PlaylistsResponseType } from '../api/loader/loadPlaylistList';
 import PaginationDummy from '../components/PaginationDummy';
 import updateCustomPlaylist from '../api/actions/updateCustomPlaylist';
 import loadCommentsbyVideoId, { CommentsResponseType } from '../api/loader/loadCommentsbyVideoId';
 import CommentBox from '../components/CommentBox';
-import Button from '../components/Button';
+import LoadingIndicator from '../components/LoadingIndicator';
 import getApiUrl from '../configuration/getApiUrl';
 import loadVideoNav, { VideoNavResponseType } from '../api/loader/loadVideoNav';
 import useIsAdmin from '../functions/useIsAdmin';
-import ToggleConfig from '../components/ToggleConfig';
 import { PlaylistType } from '../api/loader/loadPlaylistById';
 import { useAppSettingsStore } from '../stores/AppSettingsStore';
 import updateDownloadQueueStatusById from '../api/actions/updateDownloadQueueStatusById';
 import { FileSizeUnits } from '../api/actions/updateUserConfig';
 import { useUserConfigStore } from '../stores/UserConfigStore';
+import { useUiPrefsStore } from '../stores/UiPrefsStore';
 import NotFound from './NotFound';
 import { ApiResponseType } from '../functions/APIClient';
 import VideoThumbnail from '../components/VideoThumbail';
-import { ViewStylesEnum, ViewStylesType } from '../configuration/constants/ViewStyle';
 import bitsToBytes from '../functions/bitsToBytes';
 
 const isInPlaylist = (videoId: string, playlist: PlaylistType) => {
@@ -108,20 +98,20 @@ const Video = () => {
   const isAdmin = useIsAdmin();
   const { appSettingsConfig } = useAppSettingsStore();
   const { userConfig } = useUserConfigStore();
-
+  const theater = useUiPrefsStore(state => state.theater);
   const [seekToTimestamp, setSeekToTimestamp] = useState<number>();
   const [playlistAutoplay, setPlaylistAutoplay] = useState(
     localStorage.getItem('playlistAutoplay') === 'true',
   );
-  const [playlistIdForAutoplay, setPlaylistIDForAutoplay] = useState<string | undefined>(
+  const [playlistIdForAutoplay, setPlaylistIDForAutoplay] = useState(
     localStorage.getItem('playlistIdForAutoplay') ?? '',
   );
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAddToPlaylist, setShowAddToPlaylist] = useState(false);
+  const [showActions, setShowActions] = useState(false);
   const [refreshVideoList, setRefreshVideoList] = useState(false);
   const [reindex, setReindex] = useState(false);
-
   const [videoResponse, setVideoResponse] = useState<ApiResponseType<VideoResponseType>>();
   const [similarVideos, setSimilarVideos] = useState<ApiResponseType<VideoResponseType[]>>();
   const [videoPlaylistNav, setVideoPlaylistNav] =
@@ -129,38 +119,32 @@ const Video = () => {
   const [customPlaylistsResponse, setCustomPlaylistsResponse] =
     useState<ApiResponseType<PlaylistsResponseType>>();
   const [commentsResponse, setCommentsResponse] = useState<ApiResponseType<CommentsResponseType>>();
-
-  const { data: videoResponseData, error: videoResponseError } = videoResponse ?? {};
-  const { data: similarVideosResponseData } = similarVideos ?? {};
-  const { data: videoPlaylistNavResponseData } = videoPlaylistNav ?? {};
-  const { data: customPlaylistsResponseData } = customPlaylistsResponse ?? {};
-  const { data: commentsResponseData } = commentsResponse ?? {};
-
-  const handleTimestampClick = (seconds: number) => {
-    setSeekToTimestamp(seconds);
-  };
+  const { data: video, error: videoError } = videoResponse ?? {};
 
   useEffect(() => {
     (async () => {
-      if (refreshVideoList || videoId !== videoResponseData?.youtube_id) {
-        const videoByIdResponse = await loadVideoById(videoId);
-        setVideoResponse(videoByIdResponse);
-
-        const similarVideosResponse = await loadSimilarVideosById(videoId);
-        const customPlaylistsResponse = await loadPlaylistList({ type: 'custom' });
-        const videoNavResponse = await loadVideoNav(videoId);
-
+      if (refreshVideoList || videoId !== video?.youtube_id) {
+        const videoRes = await loadVideoById(videoId);
+        setVideoResponse(videoRes);
+        let similar = await loadSimilarVideosById(videoId);
+        if (!similar.data?.length) {
+          // no similar hits: fall back to the channel's latest videos (minus this one)
+          const channelId = videoRes.data?.channel.channel_id;
+          const latest = channelId
+            ? await loadVideoListByFilter({ channel: channelId })
+            : undefined;
+          similar = { ...similar, data: latest?.data?.data?.filter(v => v.youtube_id !== videoId) };
+        }
+        const playlists = await loadPlaylistList({ type: 'custom' });
+        const nav = await loadVideoNav(videoId);
         try {
-          const commentsResponse = await loadCommentsbyVideoId(videoId);
-          setCommentsResponse(commentsResponse);
+          setCommentsResponse(await loadCommentsbyVideoId(videoId));
         } catch (e) {
           console.log('Comments not found', e);
         }
-
-        setSimilarVideos(similarVideosResponse);
-        setVideoPlaylistNav(videoNavResponse);
-        setCustomPlaylistsResponse(customPlaylistsResponse);
-
+        setSimilarVideos(similar);
+        setVideoPlaylistNav(nav);
+        setCustomPlaylistsResponse(playlists);
         setRefreshVideoList(false);
       }
     })();
@@ -169,455 +153,354 @@ const Video = () => {
 
   useEffect(() => {
     localStorage.setItem('playlistAutoplay', playlistAutoplay.toString());
-
-    if (!playlistAutoplay) {
-      localStorage.setItem('playlistIdForAutoplay', '');
-
-      return;
-    }
-
-    localStorage.setItem('playlistIdForAutoplay', playlistIdForAutoplay || '');
+    localStorage.setItem('playlistIdForAutoplay', playlistAutoplay ? playlistIdForAutoplay : '');
   }, [playlistAutoplay, playlistIdForAutoplay]);
 
-  const errorMessage = videoResponseError?.error;
+  if (videoError?.error) return <NotFound failType="video" />;
+  if (!video)
+    return (
+      <div className="page">
+        <LoadingIndicator />
+      </div>
+    );
 
-  if (errorMessage) {
-    return <NotFound failType="video" />;
-  }
-
-  if (videoResponseData === undefined) {
-    return [];
-  }
-
-  const video = videoResponseData;
-  const watched = video.player.watched;
-  const playlistNav = videoPlaylistNavResponseData;
-  const sponsorBlock = video.sponsorblock;
-  const customPlaylists = customPlaylistsResponseData?.data;
-  const starRating = convertStarRating(video?.stats?.average_rating);
-  const comments = commentsResponseData;
   const useSiUnits = userConfig.file_size_unit === FileSizeUnits.Metric;
-
-  console.log('playlistNav', playlistNav);
-
-  const cast = appSettingsConfig.application.enable_cast;
-
+  const refresh = () => setRefreshVideoList(true);
   return (
-    <>
+    <div
+      className={`watch-page${theater ? ' is-theater' : ''}`}
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          setShowActions(false);
+          setShowAddToPlaylist(false);
+          setShowDeleteConfirm(false);
+        }
+      }}
+    >
       <title>{`TA | ${video.title}`}</title>
       <ScrollToTopOnNavigate />
-
-      <VideoPlayer
-        video={video}
-        sponsorBlock={sponsorBlock}
-        autoplay={playlistAutoplay}
-        seekToTimestamp={seekToTimestamp}
-        setSeekToTimestamp={setSeekToTimestamp}
-        onWatchStateChanged={() => {
-          setRefreshVideoList(true);
-        }}
-        onVideoEnd={() => {
-          if (!playlistAutoplay) {
-            return;
-          }
-
-          const playlist = videoPlaylistNavResponseData?.find(playlist => {
-            return playlist.playlist_meta.playlist_id === playlistIdForAutoplay;
-          });
-          const nextYoutubeId = playlist?.playlist_next?.youtube_id;
-
-          if (nextYoutubeId) {
-            navigate(Routes.Video(nextYoutubeId));
-          }
-        }}
-      />
-
-      <div className="boxed-content">
-        <div className="title-bar">
-          {cast && (
-            <GoogleCast
-              video={video}
-              setRefresh={() => {
-                setRefreshVideoList(true);
-              }}
-              onWatchStateChanged={() => {
-                setRefreshVideoList(true);
-              }}
-            />
-          )}
-          <h1 id="video-title">{video.title}</h1>
-        </div>
-        <div className="info-box info-box-3">
-          <ChannelOverview
-            channelId={video.channel.channel_id}
-            channelname={video.channel.channel_name}
-            channelSubs={video.channel.channel_subs}
-            channelSubscribed={video.channel.channel_subscribed}
-            channelThumbUrl={video.channel.channel_thumb_url}
-            setRefresh={setRefreshVideoList}
+      <div className="watch-layout">
+        <div className="watch-player">
+          <VideoPlayer
+            video={video}
+            sponsorBlock={video.sponsorblock}
+            autoplay={playlistAutoplay}
+            seekToTimestamp={seekToTimestamp}
+            setSeekToTimestamp={setSeekToTimestamp}
+            onWatchStateChanged={refresh}
+            onVideoEnd={() => {
+              if (!playlistAutoplay) return;
+              const next = videoPlaylistNav?.data?.find(
+                item => item.playlist_meta.playlist_id === playlistIdForAutoplay,
+              )?.playlist_next?.youtube_id;
+              if (next) navigate(Routes.Video(next));
+            }}
           />
-
-          <div className="info-box-item">
-            <div>
-              <p>Published: {formatDate(video.published)}</p>
-              <p>Last refreshed: {formatDate(video.vid_last_refresh)}</p>
-              <p className="video-info-watched">
-                Watched:
-                <WatchedCheckBox
-                  watched={watched}
-                  onClick={async status => {
-                    await updateWatchedState({
-                      id: videoId,
-                      is_watched: status,
-                    });
-                  }}
-                  onDone={() => {
-                    setRefreshVideoList(true);
-                  }}
-                />
-              </p>
-              {video.active && (
-                <p>
-                  Youtube:{' '}
-                  <a
-                    href={`https://www.youtube.com/watch?v=${video.youtube_id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Active
-                  </a>
-                </p>
-              )}
-              {!video.active && <p>Youtube: Deactivated</p>}
-            </div>
-          </div>
-          <div className="info-box-item">
-            <div>
-              <p className="thumb-icon">
-                <img src={iconEye} alt="views" />: {formatNumbers(video.stats.view_count)}
-              </p>
-              <p className="thumb-icon like">
-                <img src={iconThumb} alt="thumbs-up" />: {formatNumbers(video.stats.like_count)}
-              </p>
-              {video.stats.dislike_count > 0 && (
-                <p className="thumb-icon">
-                  <img className="dislike" src={iconThumb} alt="thumbs-down" />:{' '}
-                  {formatNumbers(video.stats.dislike_count)}
-                </p>
-              )}
-              {video?.stats && starRating && (
-                <div className="rating-stars">
-                  {starRating?.map?.((star, index) => {
-                    if (star === 'full') {
-                      return <img key={index} src={iconStarFull} alt={star} />;
-                    }
-
-                    if (star === 'half') {
-                      return <img key={index} src={iconStarHalf} alt={star} />;
-                    }
-
-                    return <img key={index} src={iconStarEmpty} alt={star} />;
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
-        <div className="info-box info-box-2">
-          <div className="info-box-item">
-            <div className="button-box">
-              {reindex && <p>Reindex scheduled</p>}
-              {!reindex && (
-                <>
-                  {isAdmin && (
-                    <div id="reindex-button">
-                      <Button
-                        label="Reindex"
-                        title={`Reindex ${video.title}`}
+        <main className="watch-info">
+          <h1>{video.title}</h1>
+          <div className="watch-byline">
+            <ChannelOverview
+              channelId={video.channel.channel_id}
+              channelname={video.channel.channel_name}
+              channelSubs={video.channel.channel_subs}
+              channelSubscribed={video.channel.channel_subscribed}
+              channelThumbUrl={video.channel.channel_thumb_url}
+              setRefresh={setRefreshVideoList}
+            />
+            <div className="watch-actions">
+              {appSettingsConfig.application.enable_cast && (
+                <GoogleCast video={video} setRefresh={refresh} onWatchStateChanged={refresh} />
+              )}
+              <button
+                className={video.player.watched ? 'watch-watched' : ''}
+                aria-pressed={video.player.watched}
+                onClick={async () => {
+                  await updateWatchedState({ id: videoId, is_watched: !video.player.watched });
+                  refresh();
+                }}
+              >
+                <CheckCircle size={18} /> {video.player.watched ? 'Watched' : 'Mark watched'}
+              </button>
+              <div className="watch-menu-wrap">
+                <button
+                  aria-expanded={showAddToPlaylist}
+                  onClick={() => {
+                    setShowAddToPlaylist(!showAddToPlaylist);
+                    setShowActions(false);
+                  }}
+                >
+                  <ListPlus size={18} /> Save
+                </button>
+                {showAddToPlaylist && (
+                  <div className="menu watch-menu" role="menu" aria-label="Save to playlist">
+                    {customPlaylistsResponse?.data?.data?.map(playlist => (
+                      <button
+                        key={playlist.playlist_id}
+                        role="menuitemcheckbox"
+                        aria-checked={isInPlaylist(videoId, playlist)}
+                        onClick={async () => {
+                          await updateCustomPlaylist(
+                            isInPlaylist(videoId, playlist) ? 'remove' : 'create',
+                            playlist.playlist_id,
+                            videoId,
+                          );
+                          refresh();
+                        }}
+                      >
+                        <span className="watch-check">
+                          {isInPlaylist(videoId, playlist) && <Check size={16} />}
+                        </span>
+                        {playlist.playlist_name}
+                      </button>
+                    ))}
+                    <Link to={Routes.Playlists}>Create playlist</Link>
+                  </div>
+                )}
+              </div>
+              <a
+                className="watch-action-link"
+                download=""
+                href={`${getApiUrl()}${video.media_url}`}
+              >
+                <Download size={18} /> Download
+              </a>
+              {isAdmin && (
+                <div className="watch-menu-wrap">
+                  <button
+                    className="icon-btn"
+                    aria-label="More video actions"
+                    aria-expanded={showActions}
+                    onClick={() => {
+                      setShowActions(!showActions);
+                      setShowAddToPlaylist(false);
+                      setShowDeleteConfirm(false);
+                    }}
+                  >
+                    <MoreHorizontal size={20} />
+                  </button>
+                  {showActions && (
+                    <div className="menu watch-menu" role="menu">
+                      <button
+                        role="menuitem"
+                        disabled={reindex}
                         onClick={async () => {
                           await queueReindex([video.youtube_id], 'video');
                           setReindex(true);
                         }}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="button-box">
-              <a download="" href={`${getApiUrl()}${video.media_url}`}>
-                <Button label="Download File" id="download-item" />
-              </a>
-            </div>
-
-            <div className="button-box">
-              {isAdmin && (
-                <>
-                  {!showDeleteConfirm && (
-                    <Button
-                      label="Delete Video"
-                      id="delete-item"
-                      onClick={() => setShowDeleteConfirm(!showDeleteConfirm)}
-                    />
-                  )}
-
-                  {showDeleteConfirm && (
-                    <div className="delete-confirm">
-                      <span>Are you sure? </span>
-
-                      <Button
-                        label="Delete"
-                        className="danger-button"
-                        onClick={async () => {
-                          await deleteVideo(videoId);
-                          navigate(Routes.Channel(video.channel.channel_id));
-                        }}
-                      />
-                      <Button
-                        label="Delete and Ignore"
-                        className="danger-button"
-                        onClick={async () => {
-                          await deleteVideo(videoId);
-                          await updateDownloadQueueStatusById(videoId, 'ignore-force');
-                          navigate(Routes.Channel(video.channel.channel_id));
-                        }}
-                      />
-                      <Button
-                        label="Cancel"
-                        onClick={() => setShowDeleteConfirm(!showDeleteConfirm)}
-                      />
-                    </div>
-                  )}
-                </>
-              )}{' '}
-            </div>
-
-            <div className="button-box">
-              {!showAddToPlaylist && (
-                <Button
-                  label="Add To Playlist"
-                  id={`${video.youtube_id}-button`}
-                  data-id={video.youtube_id}
-                  data-context="video"
-                  onClick={() => {
-                    setShowAddToPlaylist(true);
-                  }}
-                />
-              )}
-
-              {showAddToPlaylist && (
-                <>
-                  <div className="video-popup-menu">
-                    <img
-                      src={iconClose}
-                      className="video-popup-menu-close-button"
-                      title="Close menu"
-                      onClick={() => {
-                        setShowAddToPlaylist(false);
-                      }}
-                    />
-                    <h3>Add video to...</h3>
-
-                    {customPlaylists?.map(playlist => {
-                      return (
-                        <p
-                          onClick={async () => {
-                            if (isInPlaylist(videoId, playlist)) {
-                              await updateCustomPlaylist('remove', playlist.playlist_id, videoId);
-                            } else {
-                              await updateCustomPlaylist('create', playlist.playlist_id, videoId);
-                            }
-
-                            setRefreshVideoList(true);
-                          }}
+                      >
+                        {reindex ? 'Reindex scheduled' : 'Reindex'}
+                      </button>
+                      {!showDeleteConfirm ? (
+                        <button
+                          role="menuitem"
+                          className="watch-danger"
+                          onClick={() => setShowDeleteConfirm(true)}
                         >
-                          {isInPlaylist(videoId, playlist) && (
-                            <img className="p-button" src={iconSeen} />
-                          )}
-
-                          {!isInPlaylist(videoId, playlist) && (
-                            <img className="p-button" src={iconUnseen} />
-                          )}
-
-                          {playlist.playlist_name}
-                        </p>
-                      );
-                    })}
-
-                    <p>
-                      <Link to={Routes.Playlists}>Create playlist</Link>
-                    </p>
-                  </div>
-                </>
+                          Delete video
+                        </button>
+                      ) : (
+                        <div className="watch-confirm">
+                          <p>Delete this video?</p>
+                          <button
+                            role="menuitem"
+                            className="watch-danger"
+                            onClick={async () => {
+                              await deleteVideo(videoId);
+                              navigate(Routes.Channel(video.channel.channel_id));
+                            }}
+                          >
+                            Delete
+                          </button>
+                          <button
+                            role="menuitem"
+                            className="watch-danger"
+                            onClick={async () => {
+                              await deleteVideo(videoId);
+                              await updateDownloadQueueStatusById(videoId, 'ignore-force');
+                              navigate(Routes.Channel(video.channel.channel_id));
+                            }}
+                          >
+                            Delete and ignore
+                          </button>
+                          <button role="menuitem" onClick={() => setShowDeleteConfirm(false)}>
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
-          <div className="info-box-item">
-            {video.media_size && <p>File size: {humanFileSize(video.media_size, useSiUnits)}</p>}
-
-            {video.streams &&
-              video.streams.map(stream => {
-                return (
-                  <p key={stream.index}>
-                    {capitalizeFirstLetter(stream.type)}: {stream.codec}{' '}
-                    {humanFileSize(bitsToBytes(stream.bitrate), useSiUnits)}/s
-                    {stream.width && (
-                      <>
-                        <span className="space-carrot">|</span> {stream.width}x{stream.height}
-                      </>
-                    )}{' '}
-                  </p>
-                );
-              })}
-          </div>
-        </div>
-        {video.tags && video.tags.length > 0 && (
-          <div className="description-box">
-            <div className="video-tag-box">
-              {video.tags.map(tag => {
-                return (
-                  <span key={tag} className="video-tag">
-                    {tag}
+          <section className="watch-description" aria-label="Video description">
+            <div className="watch-stats">
+              <strong>{formatNumbers(video.stats.view_count)} views</strong>
+              <span>·</span>
+              <strong>{formatDate(video.published)}</strong>
+              <span>·</span>
+              <span>{formatNumbers(video.stats.like_count)} likes</span>
+              {appSettingsConfig.downloads.integrate_ryd && (
+                <>
+                  <span>·</span>
+                  <span>{formatNumbers(video.stats.dislike_count)} dislikes</span>
+                </>
+              )}
+              {video.stats.average_rating > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="watch-rating">
+                    <Star size={15} /> {video.stats.average_rating.toFixed(1)} / 5
                   </span>
-                );
-              })}
+                </>
+              )}
             </div>
-          </div>
-        )}
-
-        {video.description && (
-          <div className="description-box">
-            <p
-              id={descriptionExpanded ? 'text-expand-expanded' : 'text-expand'}
-              className="description-text"
-            >
-              <Linkify onTimestampClick={handleTimestampClick}>{video.description}</Linkify>
-            </p>
-
-            <Button
-              label={descriptionExpanded ? 'Show less' : 'Show more'}
-              id="text-expand-button"
-              onClick={() => setDescriptionExpanded(!descriptionExpanded)}
-            />
-          </div>
-        )}
-
-        {playlistNav && (
-          <>
-            {playlistNav.map(playlistItem => {
-              return (
-                <div key={playlistItem.playlist_meta.playlist_id} className="playlist-wrap">
-                  <Link to={Routes.Playlist(playlistItem.playlist_meta.playlist_id)}>
-                    <h3>
-                      Playlist [{playlistItem.playlist_meta.current_idx + 1}
-                      ]: {playlistItem.playlist_meta.playlist_name}
-                    </h3>
-                  </Link>
-
-                  <ToggleConfig
-                    name="playlist-autoplay"
-                    text="Autoplay:"
-                    value={
-                      playlistAutoplay &&
-                      playlistIdForAutoplay === playlistItem.playlist_meta.playlist_id
-                    }
-                    updateCallback={(_, checked) => {
-                      if (checked) {
-                        setPlaylistIDForAutoplay(playlistItem.playlist_meta.playlist_id);
-                        setPlaylistAutoplay(true);
-
-                        return;
-                      }
-
-                      setPlaylistIDForAutoplay('');
-                      setPlaylistAutoplay(false);
-                    }}
-                  />
-
-                  <div className="playlist-nav">
-                    <div className="playlist-nav-item">
-                      {playlistItem.playlist_previous && (
-                        <>
-                          <Link to={Routes.Video(playlistItem.playlist_previous.youtube_id)}>
-                            <VideoThumbnail
-                              videoThumbUrl={playlistItem.playlist_previous.vid_thumb}
-                            />
-                          </Link>
-                          <div className="playlist-desc">
-                            <p>Previous:</p>
-                            <Link to={Routes.Video(playlistItem.playlist_previous.youtube_id)}>
-                              <h3>
-                                [{playlistItem.playlist_previous.idx + 1}]{' '}
-                                {playlistItem.playlist_previous.title}
-                              </h3>
-                            </Link>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    <div className="playlist-nav-item">
-                      {playlistItem.playlist_next && (
-                        <>
-                          <div className="playlist-desc">
-                            <p>Next:</p>
-                            <Link to={Routes.Video(playlistItem.playlist_next.youtube_id)}>
-                              <h3>
-                                [{playlistItem.playlist_next.idx + 1}]{' '}
-                                {playlistItem.playlist_next.title}
-                              </h3>
-                            </Link>
-                          </div>
-                          <Link to={Routes.Video(playlistItem.playlist_next.youtube_id)}>
-                            <VideoThumbnail videoThumbUrl={playlistItem.playlist_next.vid_thumb} />
-                          </Link>
-                        </>
-                      )}
-                    </div>
-                  </div>
+            {video.description && (
+              <>
+                <div
+                  className={`watch-description-text${descriptionExpanded ? '' : ' is-collapsed'}`}
+                >
+                  <Linkify onTimestampClick={setSeekToTimestamp}>{video.description}</Linkify>
                 </div>
-              );
-            })}
-          </>
-        )}
-
-        <div className="description-box">
-          <h3>Similar Videos</h3>
-          <div className="video-list grid grid-3" id="similar-videos">
-            <VideoList
-              videoList={similarVideosResponseData}
-              viewStyle={ViewStylesEnum.Grid as ViewStylesType}
-              refreshVideoList={setRefreshVideoList}
-              allowInlinePlay={false}
-            />
-          </div>
-        </div>
-
-        {video.comment_count == 0 && (
-          <div className="comments-section">
-            <span>Video has no comments</span>
-          </div>
-        )}
-
-        {video.comment_count && (
-          <div className="comments-section">
-            <h3>Comments: {video.comment_count}</h3>
-            <div id="comments-list" className="comments-list">
-              {comments?.map(comment => {
-                return (
-                  <Fragment key={comment.comment_id}>
-                    <CommentBox comment={comment} onTimestampClick={handleTimestampClick} />
-                  </Fragment>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        <div className="boxed-content-empty" />
+                <button
+                  className="watch-more"
+                  onClick={() => setDescriptionExpanded(!descriptionExpanded)}
+                >
+                  {descriptionExpanded ? 'Show less' : '…more'}
+                </button>
+              </>
+            )}
+            {descriptionExpanded && (
+              <>
+                {video.tags?.length > 0 && (
+                  <div className="watch-tags">
+                    {video.tags.map(tag => (
+                      <span className="chip" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="watch-file-details">
+                  <h2>File details</h2>
+                  {video.media_size > 0 && (
+                    <p>File size: {humanFileSize(video.media_size, useSiUnits)}</p>
+                  )}
+                  {video.streams?.map(stream => (
+                    <p key={stream.index}>
+                      {capitalizeFirstLetter(stream.type)}: {stream.codec} ·{' '}
+                      {humanFileSize(bitsToBytes(stream.bitrate), useSiUnits)}/s
+                      {stream.width ? ` · ${stream.width} × ${stream.height}` : ''}
+                    </p>
+                  ))}
+                  <p>Downloaded: {formatDate(video.date_downloaded * 1000)}</p>
+                  <p>Last refreshed: {formatDate(video.vid_last_refresh)}</p>
+                  <p>
+                    YouTube:{' '}
+                    {video.active ? (
+                      <a
+                        href={`https://www.youtube.com/watch?v=${video.youtube_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Active
+                      </a>
+                    ) : (
+                      'Deactivated'
+                    )}
+                  </p>
+                </div>
+              </>
+            )}
+            {!video.description && (
+              <button
+                className="watch-more"
+                onClick={() => setDescriptionExpanded(!descriptionExpanded)}
+              >
+                {descriptionExpanded ? 'Show less' : 'File details'}
+              </button>
+            )}
+          </section>
+          <section className="watch-comments">
+            <h2>
+              {video.comment_count
+                ? `${formatNumbers(video.comment_count)} comments`
+                : 'No comments'}
+            </h2>
+            {commentsResponse?.data?.map(comment => (
+              <CommentBox
+                key={comment.comment_id}
+                comment={comment}
+                onTimestampClick={setSeekToTimestamp}
+              />
+            ))}
+          </section>
+        </main>
+        <aside className="watch-rail" aria-label="Up next">
+          <h2>Up next</h2>
+          {videoPlaylistNav?.data?.map(item => (
+            <section className="watch-playlist" key={item.playlist_meta.playlist_id}>
+              <Link to={Routes.Playlist(item.playlist_meta.playlist_id)}>
+                <strong>{item.playlist_meta.playlist_name}</strong>
+              </Link>
+              <span className="watch-rail-meta">Video {item.playlist_meta.current_idx + 1}</span>
+              <label className="watch-autoplay">
+                <input
+                  type="checkbox"
+                  checked={
+                    playlistAutoplay && playlistIdForAutoplay === item.playlist_meta.playlist_id
+                  }
+                  onChange={event => {
+                    setPlaylistIDForAutoplay(
+                      event.target.checked ? item.playlist_meta.playlist_id : '',
+                    );
+                    setPlaylistAutoplay(event.target.checked);
+                  }}
+                />{' '}
+                Autoplay
+              </label>
+              {[
+                ['Previous', item.playlist_previous],
+                ['Next', item.playlist_next],
+              ].map(
+                ([label, entry]) =>
+                  typeof entry !== 'string' &&
+                  entry && (
+                    <Link
+                      className="watch-nav-row"
+                      key={label as string}
+                      to={Routes.Video(entry.youtube_id)}
+                    >
+                      <VideoThumbnail videoThumbUrl={entry.vid_thumb} />
+                      <span>{label as string}</span>
+                      <strong>{entry.title}</strong>
+                    </Link>
+                  ),
+              )}
+            </section>
+          ))}
+          {similarVideos?.data?.map(item => (
+            <Link
+              className="watch-compact"
+              key={item.youtube_id}
+              to={Routes.Video(item.youtube_id)}
+            >
+              <div className="watch-compact-thumb">
+                <VideoThumbnail videoThumbUrl={item.vid_thumb_url} />
+                <span>{item.player.duration_str}</span>
+              </div>
+              <div className="watch-compact-text">
+                <strong>{item.title}</strong>
+                <span>{item.channel.channel_name}</span>
+                <span>{formatDate(item.published)}</span>
+              </div>
+            </Link>
+          ))}
+        </aside>
       </div>
-
       <PaginationDummy />
-    </>
+    </div>
   );
 };
 

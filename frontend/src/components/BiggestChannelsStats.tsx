@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import humanFileSize from '../functions/humanFileSize';
 import formatNumbers from '../functions/formatNumbers';
 import { Link } from 'react-router-dom';
@@ -17,6 +18,7 @@ const BiggestChannelsStats = ({
   biggestChannelsStatsByMediaSize,
   useSIUnits,
 }: BiggestChannelsStatsProps) => {
+  const [order, setOrder] = useState<'doc_count' | 'duration' | 'media_size'>('doc_count');
   if (
     !biggestChannelsStatsByCount &&
     !biggestChannelsStatsByDuration &&
@@ -25,84 +27,18 @@ const BiggestChannelsStats = ({
     return <p id="loading">Loading...</p>;
   }
 
+  const rows = order === 'doc_count' ? biggestChannelsStatsByCount : order === 'duration' ? biggestChannelsStatsByDuration : biggestChannelsStatsByMediaSize;
   return (
     <>
-      <div className="info-box-item">
-        <table className="agg-channel-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th className="agg-channel-right-align">Videos</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {biggestChannelsStatsByCount &&
-              biggestChannelsStatsByCount.map(({ id, name, doc_count }) => {
-                return (
-                  <tr key={id}>
-                    <td className="agg-channel-name">
-                      <Link to={Routes.Channel(id)}>{name}</Link>
-                    </td>
-                    <td className="agg-channel-right-align">{formatNumbers(doc_count)}</td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
+      <div className="settings-chips" aria-label="Order channels by">
+        {([['doc_count', 'Videos'], ['duration', 'Duration'], ['media_size', 'Media size']] as const).map(([value, label]) => (
+          <button key={value} className="chip" aria-pressed={order === value} onClick={() => setOrder(value)}>{label}</button>
+        ))}
       </div>
-
-      <div className="info-box-item">
-        <table className="agg-channel-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th className="agg-channel-right-align">Duration</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {biggestChannelsStatsByDuration &&
-              biggestChannelsStatsByDuration.map(({ id, name, duration_str }) => {
-                return (
-                  <tr key={id}>
-                    <td className="agg-channel-name">
-                      <Link to={Routes.Channel(id)}>{name}</Link>
-                    </td>
-                    <td className="agg-channel-right-align">{duration_str}</td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="info-box-item">
-        <table className="agg-channel-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th className="agg-channel-right-align">Media Size</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {biggestChannelsStatsByMediaSize &&
-              biggestChannelsStatsByMediaSize.map(({ id, name, media_size }) => {
-                return (
-                  <tr key={id}>
-                    <td className="agg-channel-name">
-                      <Link to={Routes.Channel(id)}>{name}</Link>
-                    </td>
-                    <td className="agg-channel-right-align">
-                      {humanFileSize(media_size, useSIUnits)}
-                    </td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
-      </div>
+      {!rows?.length ? <p className="empty-state">No channels found</p> : <div className="settings-table-wrap"><table className="data-table">
+        <thead><tr><th>Channel</th><th className="num">Videos</th><th className="num">Duration</th><th className="num">Media size</th></tr></thead>
+        <tbody>{rows.map(({ id, name, doc_count, duration_str, media_size }) => <tr key={id}><td><Link to={Routes.Channel(id)}>{name}</Link></td><td className="num">{formatNumbers(doc_count)}</td><td className="num">{duration_str}</td><td className="num">{humanFileSize(media_size, useSIUnits)}</td></tr>)}</tbody>
+      </table></div>}
     </>
   );
 };

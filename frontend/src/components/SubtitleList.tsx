@@ -1,7 +1,5 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Routes from '../configuration/routes/RouteList';
-import iconPlay from '/img/icon-play.svg';
-import Linkify from './Linkify';
 import VideoThumbnail from './VideoThumbail';
 
 type SubtitleListType = {
@@ -26,68 +24,34 @@ type SubtitleListProps = {
   subtitleList: SubtitleListType[] | undefined;
 };
 
-const stripNanoSecs = (time: string) => {
-  return time.split('.').shift();
-};
-
 const SubtitleList = ({ subtitleList }: SubtitleListProps) => {
-  const [, setSearchParams] = useSearchParams();
-
-  if (!subtitleList || subtitleList.length === 0) {
-    return <p>No fulltext results found.</p>;
-  }
-
+  if (!subtitleList?.length) return <p className="empty-state">No transcript results found.</p>;
   return (
-    <>
+    <div className="subtitle-results">
       {subtitleList.map(subtitle => {
+        const parts = subtitle.subtitle_start.split(':').map(Number);
+        const seconds = parts.reduce((total, part) => total * 60 + part, 0);
+        const timestamp = subtitle.subtitle_start.split('.')[0];
         return (
-          <div className="video-item list">
-            <a
-              onClick={() => {
-                setSearchParams(params => {
-                  params.set('videoId', subtitle.youtube_id);
-                  params.set('t', stripNanoSecs(subtitle.subtitle_start) || '00:00:00');
-
-                  return params;
-                });
-              }}
-            >
-              <div className="video-thumb-wrap list">
-                <div className="video-thumb">
-                  <VideoThumbnail videoThumbUrl={subtitle.vid_thumb_url} />
-                </div>
-                <div className="video-play">
-                  <img src={iconPlay} alt="play-icon" />
-                </div>
-              </div>
-            </a>
-            <div className="video-desc list">
-              <div>
-                <Link to={Routes.Channel(subtitle.subtitle_channel_id)}>
-                  <h3>{subtitle.subtitle_channel}</h3>
-                </Link>
-                <Link
-                  className="video-more"
-                  to={Routes.VideoAtTimestamp(
-                    subtitle.youtube_id,
-                    stripNanoSecs(subtitle.subtitle_start) || '00:00:00',
-                  )}
-                >
-                  <h2>{subtitle.title}</h2>
-                </Link>
-              </div>
-              <p>
-                {stripNanoSecs(subtitle.subtitle_start)} - {stripNanoSecs(subtitle.subtitle_end)}
-              </p>
-              <p>
-                <Linkify ignoreLineBreak>{subtitle.subtitle_line}</Linkify>
-              </p>
-              <span className="settings-current">Score: {subtitle._score}</span>
+          <Link
+            className="subtitle-hit"
+            key={`${subtitle.youtube_id}-${subtitle.subtitle_fragment_id}`}
+            to={Routes.VideoAtTimestamp(subtitle.youtube_id, String(seconds))}
+          >
+            <div className="subtitle-thumb">
+              <VideoThumbnail videoThumbUrl={subtitle.vid_thumb_url} />
             </div>
-          </div>
+            <div>
+              <h3>{subtitle.title}</h3>
+              <p className="muted">{subtitle.subtitle_channel}</p>
+              <p>
+                <span className="subtitle-time">{timestamp}</span> “{subtitle.subtitle_line}”
+              </p>
+            </div>
+          </Link>
         );
       })}
-    </>
+    </div>
   );
 };
 

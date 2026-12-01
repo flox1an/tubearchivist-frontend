@@ -16,7 +16,7 @@ const OverviewStats = ({ videoStats, useSIUnits }: OverviewStatsProps) => {
 
   const cards = [
     {
-      title: 'All: ',
+      title: 'Videos',
       data: {
         Videos: formatNumbers(videoStats?.doc_count || 0),
         ['Media Size']: humanFileSize(videoStats?.media_size || 0, useSIUnits),
@@ -24,7 +24,7 @@ const OverviewStats = ({ videoStats, useSIUnits }: OverviewStatsProps) => {
       },
     },
     {
-      title: 'Active: ',
+      title: 'Active videos',
       data: {
         Videos: formatNumbers(videoStats?.active_true?.doc_count || 0),
         ['Media Size']: humanFileSize(videoStats?.active_true?.media_size || 0, useSIUnits),
@@ -32,7 +32,7 @@ const OverviewStats = ({ videoStats, useSIUnits }: OverviewStatsProps) => {
       },
     },
     {
-      title: 'Inactive: ',
+      title: 'Inactive videos',
       data: {
         Videos: formatNumbers(videoStats?.active_false?.doc_count || 0),
         ['Media Size']: humanFileSize(videoStats?.active_false?.media_size || 0, useSIUnits),

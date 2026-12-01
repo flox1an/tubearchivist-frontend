@@ -1,0 +1,316 @@
+/* app shell: topbar, sidebar, footer */
+
+.app {
+  min-height: 100dvh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: auto minmax(0, 640px) auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  height: var(--topbar-h);
+  padding: 0 12px;
+  background: rgb(10 13 19 / 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar.searching {
+  grid-template-columns: auto 1fr;
+}
+.topbar-start,
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar-center {
+  width: 100%;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.brand-name {
+  font-size: 1.15rem;
+  font-stretch: var(--stretch-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.brand-name b {
+  font-weight: 800;
+}
+
+.searchbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.searchbox-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.searchbox input[type='search']:not(#_) {
+  width: 100%;
+  height: 40px;
+  padding: 0 40px 0 42px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.searchbox input[type='search']:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+}
+.searchbox-kbd {
+  position: absolute;
+  right: 12px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--text-faint);
+  font: 600 0.75rem var(--font);
+  text-align: center;
+}
+.searchbox input:focus + .searchbox-kbd {
+  display: none;
+}
+
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  z-index: 40;
+  width: var(--sidebar-w);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg);
+  overflow-y: auto;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-weight: 550;
+}
+.sidebar-item:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.sidebar-item.active {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+}
+.sidebar-item.active svg {
+  color: var(--accent);
+}
+
+.sidebar.collapsed {
+  width: var(--sidebar-rail);
+  padding: 8px 4px;
+}
+.sidebar.collapsed .sidebar-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  height: 70px;
+  padding: 0;
+  font-size: 0.68rem;
+}
+
+.app-main {
+  margin-left: var(--sidebar-w);
+  min-height: calc(100dvh - var(--topbar-h));
+  display: flex;
+  flex-direction: column;
+}
+.app-main > * {
+  min-width: 0;
+  width: 100%;
+}
+.app-main > :first-child {
+  flex: 1;
+}
+.sidebar-collapsed .app-main {
+  margin-left: var(--sidebar-rail);
+}
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 24px var(--page-pad) 32px;
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+.app-footer a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.update-badge {
+  color: var(--accent);
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .sidebar:not(.collapsed) {
+    width: var(--sidebar-rail);
+    padding: 8px 4px;
+  }
+  .sidebar .sidebar-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    height: 70px;
+    padding: 0;
+    font-size: 0.68rem;
+  }
+  .app-main {
+    margin-left: var(--sidebar-rail);
+  }
+  .sidebar-toggle {
+    display: none;
+  }
+}
+
+/* phone: sidebar becomes a bottom tab bar, search folds into an icon */
+@media (max-width: 680px) {
+  :root {
+    --topbar-h: 52px;
+  }
+  .topbar {
+    grid-template-columns: 1fr auto;
+    padding: 0 6px 0 4px;
+  }
+  .topbar-center {
+    display: none;
+  }
+  .mobile-only {
+    display: inline-flex;
+  }
+  .sidebar,
+  .sidebar:not(.collapsed),
+  .sidebar.collapsed {
+    top: auto;
+    width: 100%;
+    height: calc(58px + env(safe-area-inset-bottom));
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: rgb(10 13 19 / 0.96);
+    backdrop-filter: blur(12px);
+  }
+  .sidebar .sidebar-item {
+    flex: 1;
+    height: 58px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .app-main,
+  .sidebar-collapsed .app-main {
+    margin-left: 0;
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+
+/* sign-in, error, 404 */
+.auth-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-card {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-card .brand {
+  padding: 0;
+  margin-bottom: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.field input {
+  height: 44px;
+  font-size: 1rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.auth-card .btn-primary {
+  height: 44px;
+  font-size: 0.95rem;
+}
+.auth-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+.auth-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+}
+.auth-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.auth-help code {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  user-select: all;
+}

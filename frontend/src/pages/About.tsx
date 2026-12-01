@@ -1,29 +1,29 @@
+import { useAuthStore } from '../stores/AuthDataStore';
+
 const About = () => {
+  const { auth } = useAuthStore();
   return (
     <>
       <title>TA | About</title>
 
-      <div className="boxed-content">
-        <div className="title-bar">
-          <h1>About The Tube Archivist</h1>
-        </div>
+      <div className="page about-page">
+        <h1>About The Tube Archivist</h1>
+        {auth?.version && <p className="muted">Version {auth.version}</p>}
         <div className="about-section">
           <h2>Useful Links</h2>
-          <p>
+          <ul><li>
             This project is in active and constant development, take a look at the{' '}
             <a href="https://github.com/tubearchivist/tubearchivist#roadmap" target="_blank">
               roadmap
             </a>{' '}
             for a overview.
-          </p>
-          <p>
+          </li><li>
             All functionality is documented in our up-to-date{' '}
             <a href="https://docs.tubearchivist.com" target="_blank">
               user guide
             </a>
             .
-          </p>
-          <p>
+          </li><li>
             All contributions are welcome: Open an{' '}
             <a href="https://github.com/tubearchivist/tubearchivist/issues" target="_blank">
               issue
@@ -40,7 +40,7 @@ const About = () => {
               contributing
             </a>{' '}
             page is a good place to get started.
-          </p>
+          </li></ul>
         </div>
         <div className="about-section">
           <h2>Donate</h2>

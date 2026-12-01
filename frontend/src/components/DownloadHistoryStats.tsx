@@ -13,29 +13,15 @@ const DownloadHistoryStats = ({ downloadHistoryStats, useSIUnits }: DownloadHist
     return <p id="loading">Loading...</p>;
   }
 
-  if (downloadHistoryStats.length === 0) {
-    return (
-      <div className="info-box-item">
-        <h3>No recent downloads</h3>
-      </div>
-    );
-  }
-
-  return downloadHistoryStats.map(({ date, count, media_size }) => {
-    const videoText = count === 1 ? 'Video' : 'Videos';
-    const intlDate = formatDate(date);
-
-    return (
-      <div key={date} className="info-box-item">
-        <h3>{intlDate}</h3>
-        <p>
-          +{formatNumbers(count)} {videoText}
-          <br />
-          {humanFileSize(media_size, useSIUnits)}
-        </p>
-      </div>
-    );
-  });
+  if (downloadHistoryStats.length === 0) return <p className="empty-state">No recent downloads</p>;
+  return (
+    <div className="settings-table-wrap"><table className="data-table">
+      <thead><tr><th>Date</th><th className="num">Count</th><th className="num">Size</th></tr></thead>
+      <tbody>{downloadHistoryStats.map(({ date, count, media_size }) => (
+        <tr key={date}><td>{formatDate(date)}</td><td className="num">{formatNumbers(count)}</td><td className="num">{humanFileSize(media_size, useSIUnits)}</td></tr>
+      ))}</tbody>
+    </table></div>
+  );
 };
 
 export default DownloadHistoryStats;

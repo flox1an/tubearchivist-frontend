@@ -1,5 +1,4 @@
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
-import ChannelOverview from '../components/ChannelOverview';
 import { useEffect, useState } from 'react';
 import loadChannelById, { ChannelResponseType } from '../api/loader/loadChannelById';
 import Linkify from '../components/Linkify';
@@ -112,18 +111,9 @@ const ChannelAbout = () => {
   return (
     <>
       <title>{`TA | Channel: About ${channel.channel_name}`}</title>
-      <div className="boxed-content">
-        <div className="info-box info-box-3">
-          <ChannelOverview
-            channelId={channel.channel_id}
-            channelname={channel.channel_name}
-            channelSubs={channel.channel_subs}
-            channelSubscribed={channel.channel_subscribed}
-            channelThumbUrl={channel.channel_thumb_url}
-            setRefresh={setRefresh}
-          />
-
-          <div className="info-box-item">
+      <div className="page channel-content channel-about">
+        <div className="channel-about-card">
+          <div>
             <div>
               <p>Last refreshed: {formatDate(channel.channel_last_refresh)}</p>
               {channel.channel_active && (
@@ -142,11 +132,11 @@ const ChannelAbout = () => {
             </div>
           </div>
 
-          <div className="info-box-item">
+          <div>
             <div>
               {isAdmin && (
                 <>
-                  <div className="button-box">
+                  <div className="collection-actions">
                     {!showDeleteConfirm && (
                       <Button
                         label="Delete Channel"
@@ -156,12 +146,12 @@ const ChannelAbout = () => {
                     )}
 
                     {showDeleteConfirm && (
-                      <div className="delete-confirm">
+                      <div className="playlist-confirm">
                         <span>Delete {channel.channel_name} including all videos? </span>
 
                         <Button
                           label="Delete"
-                          className="danger-button"
+                          className="btn-danger"
                           onClick={async () => {
                             await deleteChannel(channelId);
                             navigate(Routes.Channels);
@@ -178,7 +168,7 @@ const ChannelAbout = () => {
                   <br></br>
                   {reindex && <p>Reindex scheduled</p>}
                   {!reindex && (
-                    <div id="reindex-button" className="button-box">
+                    <div className="collection-actions">
                       <Button
                         label="Reindex"
                         title={`Reindex Channel ${channel.channel_name}`}
@@ -212,28 +202,28 @@ const ChannelAbout = () => {
         </div>
 
         {channel.channel_description && (
-          <div className="description-box">
+          <div className="channel-about-card">
             <p
-              id={descriptionExpanded ? 'text-expand-expanded' : 'text-expand'}
-              className="description-text"
+              className={
+                descriptionExpanded ? 'playlist-description expanded' : 'playlist-description'
+              }
             >
               <Linkify>{channel.channel_description}</Linkify>
             </p>
 
             <Button
-              label="Show more"
-              id="text-expand-button"
+              label={descriptionExpanded ? 'Show less' : 'Show more'}
               onClick={() => setDescriptionExpanded(!descriptionExpanded)}
             />
           </div>
         )}
 
         {channel?.channel_tags && channel.channel_tags.length > 0 && (
-          <div className="description-box">
-            <div className="video-tag-box">
+          <div className="channel-about-card">
+            <div className="collection-chips">
               {channel.channel_tags.map(tag => {
                 return (
-                  <span key={tag} className="video-tag">
+                  <span key={tag} className="status-pill">
                     {tag}
                   </span>
                 );
@@ -243,147 +233,134 @@ const ChannelAbout = () => {
         )}
 
         {isAdmin && (
-          <div className="info-box">
-            <div className="info-box-item">
-              <h2>Channel Customization</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <ul>
-                    <li>Overwrite the download format over the format set globally.</li>
-                    <li>Autodelete watched after x days overwrites the global setting.</li>
-                    <li>
-                      Indexing playlists indexes all playlists from that channel.
-                      <ul>
-                        <li>
-                          Only activate that for channels you care about the playlists. This is
-                          slow.
-                        </li>
-                        <li>
-                          More details{' '}
-                          <a target="_blank" href="https://docs.tubearchivist.com/channels/#about">
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      Once you click on <i>Configure</i>, this will activate sponsorblock settings.
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Download Format</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="download_format"
-                  value={downloadFormat}
-                  setValue={setDownloadFormat}
-                  oldValue={channel.channel_overwrites?.download_format ?? null}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>
-                    <span className="danger-zone">Danger Zone</span>: Auto delete watched
-                  </p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="autodelete_days"
-                  value={autoDeleteAfter}
-                  setValue={setAutoDeleteAfter}
-                  oldValue={channel.channel_overwrites?.autodelete_days ?? null}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Index playlists</p>
-                </div>
-                <ToggleConfig
-                  name="index_playlists"
-                  value={indexPlaylists}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>
-                    Overwrite{' '}
-                    <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener noreferrer">
-                      SponsorBlock
-                    </a>
-                  </p>
-                </div>
-                <div>
-                  {enableSponsorblock !== null ? (
-                    <ToggleConfig
-                      name="integrate_sponsorblock"
-                      value={enableSponsorblock}
+          <div className="channel-about-grid">
+            <section className="settings-section">
+              <header>
+                <h2>Channel overrides</h2>
+                <p>These values override the global settings for this channel only.</p>
+              </header>
+              <div className="settings-section-body">
+                <div className="setting-row">
+                  <div className="setting-label">
+                    <strong>Download format</strong>
+                    {userConfig.show_help_text && <small>yt-dlp format string for this channel.</small>}
+                  </div>
+                  <div className="setting-control">
+                    <InputConfig
+                      type="text"
+                      name="download_format"
+                      value={downloadFormat}
+                      setValue={setDownloadFormat}
+                      oldValue={channel.channel_overwrites?.download_format ?? null}
                       updateCallback={handleUpdateConfig}
-                      resetCallback={handleToggleSponsorBlock}
                     />
-                  ) : (
-                    <button onClick={() => handleToggleSponsorBlock(true)}>Configure</button>
-                  )}
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-label">
+                    <strong>
+                      Auto delete watched <span className="danger-zone">(days)</span>
+                    </strong>
+                    {userConfig.show_help_text && (
+                      <small>Deletes watched videos of this channel after this many days.</small>
+                    )}
+                  </div>
+                  <div className="setting-control">
+                    <InputConfig
+                      type="number"
+                      name="autodelete_days"
+                      value={autoDeleteAfter}
+                      setValue={setAutoDeleteAfter}
+                      oldValue={channel.channel_overwrites?.autodelete_days ?? null}
+                      updateCallback={handleUpdateConfig}
+                    />
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-label">
+                    <strong>Index playlists</strong>
+                    {userConfig.show_help_text && (
+                      <small>
+                        Indexes all playlists of this channel. Slow, only for channels whose
+                        playlists you care about.{' '}
+                        <a
+                          target="_blank"
+                          rel="noreferrer"
+                          href="https://docs.tubearchivist.com/channels/#about"
+                        >
+                          Docs
+                        </a>
+                      </small>
+                    )}
+                  </div>
+                  <div className="setting-control">
+                    <ToggleConfig
+                      name="index_playlists"
+                      value={indexPlaylists}
+                      updateCallback={handleUpdateConfig}
+                    />
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-label">
+                    <strong>
+                      <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener noreferrer">
+                        SponsorBlock
+                      </a>
+                    </strong>
+                    {userConfig.show_help_text && (
+                      <small>Configure to override the global SponsorBlock setting.</small>
+                    )}
+                  </div>
+                  <div className="setting-control">
+                    {enableSponsorblock !== null ? (
+                      <ToggleConfig
+                        name="integrate_sponsorblock"
+                        value={enableSponsorblock}
+                        updateCallback={handleUpdateConfig}
+                        resetCallback={handleToggleSponsorBlock}
+                      />
+                    ) : (
+                      <button onClick={() => handleToggleSponsorBlock(true)}>Configure</button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="info-box-item">
-              <h2>Page Size Overrides</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>
-                    Disable standard videos, shorts, or streams for this channel by setting their
-                    page size to 0 (zero).
-                  </p>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Videos page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions_channel_size"
-                  value={pageSizeVideo}
-                  setValue={setPageSizeVideo}
-                  oldValue={channel.channel_overwrites?.subscriptions_channel_size ?? null}
-                  updateCallback={handleUpdateConfig}
-                />
+            </section>
+
+            <section className="settings-section">
+              <header>
+                <h2>Page size overrides</h2>
+                {userConfig.show_help_text && (
+                  <p>Set a page size to 0 to disable videos, shorts or streams for this channel.</p>
+                )}
+              </header>
+              <div className="settings-section-body">
+                {(
+                  [
+                    ['Videos', 'subscriptions_channel_size', pageSizeVideo, setPageSizeVideo],
+                    ['Shorts', 'subscriptions_shorts_channel_size', pageSizeShorts, setPageSizeShorts],
+                    ['Live streams', 'subscriptions_live_channel_size', pageSizeStreams, setPageSizeStreams],
+                  ] as const
+                ).map(([label, key, value, setValue]) => (
+                  <div className="setting-row" key={key}>
+                    <div className="setting-label">
+                      <strong>{label}</strong>
+                    </div>
+                    <div className="setting-control">
+                      <InputConfig
+                        type="number"
+                        name={key}
+                        value={value}
+                        setValue={setValue}
+                        oldValue={channel.channel_overwrites?.[key] ?? null}
+                        updateCallback={handleUpdateConfig}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Shorts page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions_shorts_channel_size"
-                  value={pageSizeShorts}
-                  setValue={setPageSizeShorts}
-                  oldValue={channel.channel_overwrites?.subscriptions_shorts_channel_size ?? null}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Live streams page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions_live_channel_size"
-                  value={pageSizeStreams}
-                  setValue={setPageSizeStreams}
-                  oldValue={channel.channel_overwrites?.subscriptions_live_channel_size ?? null}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
+            </section>
           </div>
         )}
       </div>

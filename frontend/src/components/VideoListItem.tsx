@@ -1,18 +1,25 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  EyeOff,
+  MoreVertical,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import Routes from '../configuration/routes/RouteList';
 import { VideoType } from '../pages/Home';
-import iconPlay from '/img/icon-play.svg';
-import iconDotMenu from '/img/icon-dot-menu.svg';
-import iconClose from '/img/icon-close.svg';
-import iconChecked from '/img/icon-seen.svg';
-import iconUnchecked from '/img/icon-unseen.svg';
 import updateWatchedState from '../api/actions/updateWatchedState';
-import formatDate from '../functions/formatDates';
-import WatchedCheckBox from './WatchedCheckBox';
-import MoveVideoMenu from './MoveVideoMenu';
-import { useState } from 'react';
 import deleteVideoProgressById from '../api/actions/deleteVideoProgressById';
+import updateCustomPlaylist from '../api/actions/updateCustomPlaylist';
+import formatDate from '../functions/formatDates';
 import VideoThumbnail from './VideoThumbail';
+import ChannelIcon from './ChannelIcon';
 import { ViewStylesType } from '../configuration/constants/ViewStyle';
 import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
 
@@ -21,151 +28,173 @@ type VideoListItemProps = {
   viewStyle: ViewStylesType;
   playlistId?: string;
   showReorderButton?: boolean;
-  allowInlinePlay?: boolean;
   refreshVideoList: (refresh: boolean) => void;
 };
+
+type MenuAction = { label: string; icon: typeof Eye; run: () => Promise<unknown> };
 
 const VideoListItem = ({
   video,
   viewStyle,
   playlistId,
   showReorderButton = false,
-  allowInlinePlay = true,
   refreshVideoList,
 }: VideoListItemProps) => {
-  const navigate = useNavigate();
-  const [, setSearchParams] = useSearchParams();
-
-  const [showReorderMenu, setShowReorderMenu] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { selectedVideoIds, appendVideoId, removeVideoId, showSelection } =
     useVideoSelectionStore();
 
-  if (!video) {
-    return <p>No video found.</p>;
-  }
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === 'Escape'
+          : !menuRef.current?.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menuOpen]);
+
+  const { player, channel } = video;
+  const isSelected = selectedVideoIds.includes(video.youtube_id);
+  const progress = player.watched ? 100 : (player.progress ?? 0);
+
+  const actions: MenuAction[] = [
+    {
+      label: player.watched ? 'Mark as unwatched' : 'Mark as watched',
+      icon: player.watched ? EyeOff : Eye,
+      run: () => updateWatchedState({ id: video.youtube_id, is_watched: !player.watched }),
+    },
+    ...(player.progress && !player.watched
+      ? [
+          {
+            label: 'Clear watch progress',
+            icon: RotateCcw,
+            run: () => deleteVideoProgressById(video.youtube_id),
+          },
+        ]
+      : []),
+    ...(showReorderButton && playlistId
+      ? (
+          [
+            ['top', 'Move to top', ArrowUpToLine],
+            ['up', 'Move up', ChevronUp],
+            ['down', 'Move down', ChevronDown],
+            ['bottom', 'Move to bottom', ArrowDownToLine],
+            ['remove', 'Remove from playlist', Trash2],
+          ] as const
+        ).map(([action, label, icon]) => ({
+          label,
+          icon,
+          run: () => updateCustomPlaylist(action, playlistId, video.youtube_id),
+        }))
+      : []),
+  ];
 
   return (
-    <div className={`video-item ${viewStyle}`}>
-      {showSelection && (
-        <div className="video-item-select-wrapper">
-          <img
-            src={selectedVideoIds.includes(video.youtube_id) ? iconChecked : iconUnchecked}
-            className="video-item-select"
-            onClick={() =>
-              selectedVideoIds.includes(video.youtube_id)
-                ? removeVideoId(video.youtube_id)
-                : appendVideoId(video.youtube_id)
-            }
-          />
-        </div>
-      )}
-      <a
-        onClick={() => {
-          if (allowInlinePlay) {
-            setSearchParams(params => {
-              const newParams = new URLSearchParams(params);
-              newParams.set('videoId', video.youtube_id);
-              return newParams;
-            });
-          } else {
-            navigate(Routes.Video(video.youtube_id));
-          }
+    <article className={`vcard ${viewStyle} ${player.watched ? 'is-watched' : ''}`}>
+      <Link
+        to={Routes.Video(video.youtube_id)}
+        className="vcard-thumb"
+        onClick={event => {
+          if (!showSelection) return;
+          event.preventDefault();
+          if (isSelected) removeVideoId(video.youtube_id);
+          else appendVideoId(video.youtube_id);
         }}
       >
-        <div className={`video-thumb-wrap ${viewStyle}`}>
-          <div className="video-thumb">
-            <VideoThumbnail videoThumbUrl={video.vid_thumb_url} />
+        <VideoThumbnail videoThumbUrl={video.vid_thumb_url} />
+        {player.duration_str && <span className="vcard-duration">{player.duration_str}</span>}
+        {player.watched && (
+          <span className="vcard-stamp">
+            <Check size={12} strokeWidth={3} /> Watched
+          </span>
+        )}
+        {progress > 0 && (
+          <span className="vcard-progress" aria-hidden>
+            <span style={{ width: `${progress}%` }} />
+          </span>
+        )}
+        {showSelection && (
+          <span className={`vcard-select ${isSelected ? 'on' : ''}`} aria-hidden>
+            {isSelected && <Check size={16} strokeWidth={3} />}
+          </span>
+        )}
+      </Link>
 
-            {video.player.progress && (
-              <div
-                className="video-progress-bar"
-                id={`progress-${video.youtube_id}`}
-                style={{
-                  width: `${video.player.progress}%`,
-                }}
-              ></div>
+      <div className="vcard-body">
+        {viewStyle !== 'list' && (
+          <Link
+            to={Routes.Channel(channel.channel_id)}
+            className="vcard-avatar"
+            aria-label={channel.channel_name}
+          >
+            <ChannelIcon
+              channelId={channel.channel_id}
+              channelThumbUrl={channel.channel_thumb_url}
+            />
+          </Link>
+        )}
+        <div className="vcard-text">
+          <Link to={Routes.Video(video.youtube_id)} className="vcard-title" title={video.title}>
+            {video.title}
+          </Link>
+          <Link to={Routes.Channel(channel.channel_id)} className="vcard-channel">
+            {channel.channel_name}
+          </Link>
+          <span className="vcard-meta">
+            {formatDate(video.published)}
+            {viewStyle === 'list' && video.stats?.view_count > 0 && (
+              <>
+                {' '}
+                ·{' '}
+                {Intl.NumberFormat(undefined, { notation: 'compact' }).format(
+                  video.stats.view_count,
+                )}{' '}
+                views
+              </>
             )}
-            {!video.player.progress && (
-              <div
-                className="video-progress-bar"
-                id={`progress-${video.youtube_id}`}
-                style={{ width: '0%' }}
-              ></div>
-            )}
-          </div>
-          {allowInlinePlay && (
-            <div className="video-play">
-              <img src={iconPlay} alt="play-icon" />
+          </span>
+        </div>
+
+        <div className="vcard-menu" ref={menuRef}>
+          <button
+            className="icon-btn"
+            aria-label="More actions"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            <MoreVertical size={18} />
+          </button>
+          {menuOpen && (
+            <div className="menu" role="menu">
+              {actions.map(({ label, icon: Icon, run }) => (
+                <button
+                  key={label}
+                  role="menuitem"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    await run();
+                    refreshVideoList(true);
+                  }}
+                >
+                  <Icon size={16} aria-hidden /> {label}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      </a>
-      <div className={`video-desc ${viewStyle}`}>
-        <div className="video-desc-player" id={`video-info-${video.youtube_id}`}>
-          {!showSelection && (
-            <>
-              <WatchedCheckBox
-                watched={video.player.watched}
-                onClick={async status => {
-                  await updateWatchedState({
-                    id: video.youtube_id,
-                    is_watched: status,
-                  });
-                }}
-                onDone={() => {
-                  refreshVideoList(true);
-                }}
-              />
-              {video.player.progress && (
-                <img
-                  src={iconClose}
-                  className="video-popup-menu-close-button"
-                  title="Delete watch progress"
-                  onClick={async () => {
-                    await deleteVideoProgressById(video.youtube_id);
-                    refreshVideoList(true);
-                  }}
-                />
-              )}
-            </>
-          )}
-          <span>
-            {formatDate(video.published)} | {video.player.duration_str}
-          </span>
-        </div>
-        <div className="video-desc-details">
-          <div>
-            <Link to={Routes.Channel(video.channel.channel_id)}>
-              <h3>{video.channel.channel_name}</h3>
-            </Link>
-            <Link className="video-more" to={Routes.Video(video.youtube_id)}>
-              <h2>{video.title}</h2>
-            </Link>
-          </div>
-
-          {showReorderButton && !showReorderMenu && (
-            <img
-              src={iconDotMenu}
-              alt="dot-menu-icon"
-              className="dot-button"
-              title="More actions"
-              onClick={() => {
-                setShowReorderMenu(true);
-              }}
-            />
-          )}
-        </div>
-
-        {showReorderButton && showReorderMenu && (
-          <MoveVideoMenu
-            playlistId={playlistId}
-            videoId={video.youtube_id}
-            setCloseMenu={status => setShowReorderMenu(!status)}
-            setRefresh={refreshVideoList}
-          />
-        )}
       </div>
-    </div>
+    </article>
   );
 };
 

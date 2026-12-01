@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import loadSnapshots, { SnapshotListType } from '../api/loader/loadSnapshots';
 import Notifications from '../components/Notifications';
 import PaginationDummy from '../components/PaginationDummy';
 import SettingsNavigation from '../components/SettingsNavigation';
 import restoreSnapshot from '../api/actions/restoreSnapshot';
 import queueSnapshot from '../api/actions/queueSnapshot';
-// import updateCookie, { ValidatedCookieType } from '../api/actions/updateCookie';
 import deleteApiToken from '../api/actions/deleteApiToken';
-import Button from '../components/Button';
 import loadAppsettingsConfig, { AppSettingsConfigType } from '../api/loader/loadAppsettingsConfig';
 import updateAppsettingsConfig from '../api/actions/updateAppsettingsConfig';
 import loadApiToken from '../api/loader/loadApiToken';
@@ -27,11 +25,21 @@ type SettingsApplicationReponses = {
   cookieState?: CookieStateType;
 };
 
+const SettingRow = ({ label, help, children }: { label: string; help?: ReactNode; children: ReactNode }) => (
+  <div className="setting-row">
+    <div className="setting-label"><strong>{label}</strong>{help && <small>{help}</small>}</div>
+    <div className="setting-control">{children}</div>
+  </div>
+);
+
 const SettingsApplication = () => {
   const { userConfig } = useUserConfigStore();
   const [response, setResponse] = useState<SettingsApplicationReponses>();
   const [refresh, setRefresh] = useState(false);
   const [visibleSnapshotCount, setVisibleSnapshotCount] = useState(10);
+  const [confirmCookie, setConfirmCookie] = useState(false);
+  const [confirmToken, setConfirmToken] = useState(false);
+  const [confirmSnapshot, setConfirmSnapshot] = useState<string | null>(null);
 
   const snapshots = response?.snapshots;
   const appSettingsConfig = response?.appSettingsConfig;
@@ -181,782 +189,61 @@ const SettingsApplication = () => {
     }
   }, [refresh]);
 
-  return (
-    <>
-      <title>TA | Application Settings</title>
-      <div className="boxed-content">
-        <SettingsNavigation />
-        <Notifications pageName={'all'} />
-
-        <div className="title-bar">
-          <h1>Application Configurations</h1>
-        </div>
-        {appSettingsConfig && (
-          <div className="info-box">
-            <div className="info-box-item">
-              <h2 id="subscriptions">Subscription Scan</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>Configure how a subscription Scan tracks videos.</p>
-                  <ul>
-                    <li>The pagesize configures how many videos are checked.</li>
-                    <li>Max recommended page size is 50.</li>
-                    <li>Disable shorts or streams by setting their page size to 0 (zero).</li>
-                    <li>
-                      Autostart automatically starts downloading videos from subscriptions with
-                      priority.
-                    </li>
-                    <li>
-                      Fast add extracts and adds videos in bulk. That is much faster but is not able
-                      to extract as much metadata during adding to the queue.
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Videos page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions.channel_size"
-                  value={videoPageSize}
-                  setValue={setVideoPageSize}
-                  oldValue={appSettingsConfig?.subscriptions.channel_size}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Live Streams page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions.live_channel_size"
-                  value={livePageSize}
-                  setValue={setLivePageSize}
-                  oldValue={appSettingsConfig?.subscriptions.live_channel_size}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Shorts page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions.shorts_channel_size"
-                  value={shortPageSize}
-                  setValue={setShortPageSize}
-                  oldValue={appSettingsConfig?.subscriptions.shorts_channel_size}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Playlist page size</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="subscriptions.playlist_size"
-                  value={playlistPageSize}
-                  setValue={setPlaylistPageSize}
-                  oldValue={appSettingsConfig?.subscriptions.playlist_size}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Autostart download subscriptions</p>
-                </div>
-                <ToggleConfig
-                  name="subscriptions.auto_start"
-                  value={isAutostart}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Fast add</p>
-                </div>
-                <ToggleConfig
-                  name="subscriptions.extract_flat"
-                  value={isExtractFlat}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
-            <div className="info-box-item">
-              <h2 id="downloads">Downloads</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <ul>
-                    <li>
-                      Limit download speed, in KB/s. Can be helpful to avoid getting blocked by YT.
-                    </li>
-                    <li>
-                      Throttle rate limit restarts a download if the speed falls below the defined
-                      limit.
-                    </li>
-                    <li>
-                      The sleep interval slows down requests to YT.
-                      <ul>
-                        <li>That reduces the likelihood of getting blocked by YT.</li>
-                        <li>
-                          The number in seconds is randomized +/- 50% from the value you enter.
-                        </li>
-                        <li>Minimal recommended is 10.</li>
-                      </ul>
-                    </li>
-                    <li>
-                      Auto delete deletes videos marked as watched after x days.
-                      <ul>
-                        <li>The cleanup task triggers after the download finishes.</li>
-                        <li>Can also be configured on a per channel basis.</li>
-                      </ul>
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Download Speed limit (B/s)</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="downloads.limit_speed"
-                  value={currentDownloadSpeed}
-                  setValue={setCurrentDownloadSpeed}
-                  oldValue={appSettingsConfig.downloads.limit_speed}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Throttled rate limit (B/s)</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="downloads.throttledratelimit"
-                  value={currentThrottledRate}
-                  setValue={setCurrentThrottledRate}
-                  oldValue={appSettingsConfig.downloads.throttledratelimit}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Sleep interval (s)</p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="downloads.sleep_interval"
-                  value={currentScrapingSleep}
-                  setValue={setCurrentScrapingSleep}
-                  oldValue={appSettingsConfig?.downloads.sleep_interval}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>
-                    <span className="danger-zone">Danger Zone</span>: Auto delete watched
-                  </p>
-                </div>
-                <InputConfig
-                  type="number"
-                  name="downloads.autodelete_days"
-                  value={currentAutodelete}
-                  setValue={setCurrentAutodelete}
-                  oldValue={appSettingsConfig?.downloads.autodelete_days}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
-            <div className="info-box-item">
-              <h2 id="format">Download Format</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <ul>
-                    <li>
-                      The download format is equivalent to <i>-f</i> yt-dlp argument. Examples:
-                      <ul>
-                        <li>
-                          <span className="settings-current">
-                            {'bestvideo[height<=720]+bestaudio/best[height<=720]'}
-                          </span>
-                          : <q>best</q> video and <q>best</q> audio (yt-dlp's choice), max video
-                          height of 720p.
-                        </li>
-                        <li>
-                          <span className="settings-current">
-                            {'bestvideo[height<=1080]+bestaudio/best[height<=1080]'}
-                          </span>
-                          : <q>best</q> video and <q>best</q> audio (yt-dlp's choice), max video
-                          height of 1080p.
-                        </li>
-                        <li>
-                          <span className="settings-current">
-                            {'bestvideo[height<=1080][vcodec*=avc1]+bestaudio[acodec*=mp4a]/mp4'}
-                          </span>
-                          : <q>best</q> universally iOS-compatible video (forced avc1) and{' '}
-                          <q>best</q> audio (forced mp4a), mp4 container, max video height of 1080p.
-                        </li>
-                        <li>
-                          <span className="settings-current">
-                            'bv*[vcodec~=av01]+ba[acodec~=mp4a]/bv*[vcodec~=av01]+ba/
-                            bv*[vcodec~=avc1]+ba[acodec~=mp4a]/bv*[vcodec~=avc1]+ba/bv*+ba/b'
-                          </span>
-                          : <q>best</q> iOS-compatible video (av01, compatible with iPhone 15 Pro
-                          and newer) and <q>best</q> audio (mp4a), no max video height, with
-                          fallback to avc1 and other formats if necessary.
-                        </li>
-                        <li>This can also be configured on a per channel basis.</li>
-                        <li>
-                          More details{' '}
-                          <a
-                            target="_blank"
-                            href="https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#format-selection"
-                          >
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      Change the criteria what is considered <i>best</i> by yt-dlp. That is
-                      equivalent to <i>--format-sort</i> argument. Examples:
-                      <ul>
-                        <li>
-                          <span className="settings-current">res,codec:av1</span>: prefer AV1 over
-                          all other video codecs.
-                        </li>
-                        <li>Not all codecs are supported by all browsers.</li>
-                        <li>
-                          More details{' '}
-                          <a
-                            target="_blank"
-                            href="https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#sorting-formats"
-                          >
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      Extractor language will change how a video gets indexed. Index language
-                      configuration
-                      <ul>
-                        <li>
-                          That will only have an effect if the uploader provides translations.
-                        </li>
-                        <li>Add as two letter ISO language code.</li>
-                        <li>
-                          More details{' '}
-                          <a target="_blank" href="https://github.com/yt-dlp/yt-dlp#youtube">
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      Embedding metadata adds additional metadata and thumbnails directly to the mp4
-                      file.
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Select download format for yt-dlp.</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.format"
-                  value={downloadsFormat}
-                  setValue={setDownloadsFormat}
-                  oldValue={appSettingsConfig.downloads.format}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Sort download formats</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.format_sort"
-                  value={downloadsFormatSort}
-                  setValue={setDownloadsFormatSort}
-                  oldValue={appSettingsConfig.downloads.format_sort}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Extractor Language</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.extractor_lang"
-                  value={downloadsExtractorLang}
-                  setValue={setDownloadsExtractorLang}
-                  oldValue={appSettingsConfig.downloads.extractor_lang}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Embed metadata</p>
-                </div>
-                <ToggleConfig
-                  name="downloads.add_metadata"
-                  value={embedMetadata}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
-            <div className="info-box-item">
-              <h2 id="subtitles">Subtitles</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>Additional subtitle options show once you choose a language.</p>
-                  <ul>
-                    <li>
-                      Choose which subtitles to download, add comma separated language codes, e.g.{' '}
-                      <span className="settings-current">en, de, zh-Hans</span>
-                    </li>
-                    <li>
-                      Enabling auto generated subtitles adds fallback to less accurate auto
-                      generated subtitles from YT.
-                    </li>
-                    <li>
-                      Indexing subtitles add the fulltext to the ES index. Not recommended on low
-                      end hardware.
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Choose subtitle language</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.subtitle"
-                  value={subtitleLang}
-                  setValue={setSubtitleLang}
-                  oldValue={appSettingsConfig?.downloads.subtitle}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              {appSettingsConfig?.downloads.subtitle && (
-                <>
-                  <div className="settings-box-wrapper">
-                    <div>
-                      <p>Enable auto generated subtitles</p>
-                    </div>
-                    <div className="toggle">
-                      <div className="toggleBox">
-                        <input
-                          name="subtitle_source"
-                          type="checkbox"
-                          checked={subtitleSource === 'auto'}
-                          onChange={event => {
-                            handleUpdateConfig(
-                              'downloads.subtitle_source',
-                              event.target.checked ? 'auto' : 'user',
-                            );
-                          }}
-                        />
-                        {subtitleSource === 'user' && (
-                          <label htmlFor="" className="ofbtn">
-                            Off
-                          </label>
-                        )}
-                        {subtitleSource === 'auto' && (
-                          <label htmlFor="" className="onbtn">
-                            On
-                          </label>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="settings-box-wrapper">
-                    <div>
-                      <p>Enable subtitle index</p>
-                    </div>
-                    <ToggleConfig
-                      name="downloads.subtitle_index"
-                      value={indexSubtitles}
-                      updateCallback={handleUpdateConfig}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-            <div className="info-box-item">
-              <h2 id="comments">Comments</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>Additional options show once you set a comment index option.</p>
-                  <ul>
-                    <li>
-                      Download and index comments. Browsable on the video detail page. Example:
-                      <ul>
-                        <li>
-                          <span className="settings-current">all,100,all,30,all</span>: Get 100
-                          max-parents and 30 max-replies-per-thread at any depth.
-                        </li>
-                        <li>
-                          <span className="settings-current">1000,all,all,50,2</span>: Get a total
-                          of 1000 comments over all, 50 replies per thread, only 2 levels of depth.
-                        </li>
-                        <li>
-                          Values are in the format:{' '}
-                          <span className="settings-current">
-                            max-comments,max-parents,max-replies,max-replies-per-thread,max-depth
-                          </span>
-                          .
-                        </li>
-                        <li>Choose wisely, as extracting comments is slow.</li>
-                      </ul>
-                    </li>
-                    <li>The sort order changes how comments are indexed.</li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Index comments</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.comment_max"
-                  value={commentsMax}
-                  setValue={setCommentsMax}
-                  oldValue={appSettingsConfig?.downloads.comment_max}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              {appSettingsConfig?.downloads.comment_max && (
-                <div className="settings-box-wrapper">
-                  <div>
-                    <p>Comment sort method</p>
-                  </div>
-                  <div>
-                    <select
-                      name="downloads.comment_sort"
-                      value={commentsSort}
-                      onChange={event => {
-                        handleUpdateConfig('downloads.comment_sort', event.target.value);
-                      }}
-                    >
-                      <option value="top">sort comments by top</option>
-                      <option value="new">sort comments by new</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="info-box-item">
-              <h2 id="cookie">Cookie</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>
-                    Importing your cookie will authenticate requests to YT with your user account.
-                  </p>
-                  <ul>
-                    <li>Adding your cookie can avoid your requests getting blocked.</li>
-                    <li>This expects your cookie in Netscape format.</li>
-                    <li>
-                      For automatic cookie import use Tube Archivist Companion{' '}
-                      <a href="https://github.com/tubearchivist/browser-extension" target="_blank">
-                        browser extension
-                      </a>
-                      .
-                    </li>
-                    <li>
-                      The PO Token Provider URL running external to tubearchivist. Make sure to
-                      review{' '}
-                      <a
-                        target="_blank"
-                        href="https://docs.tubearchivist.com/settings/application/#po-token-provider-url"
-                      >
-                        User Guide
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Use your cookie for yt-dlp</p>
-                </div>
-                <div>
-                  {response?.cookieState?.cookie_enabled ? (
-                    <>
-                      <p>
-                        Cookie enabled. Last validation:{' '}
-                        <span className="settings-current">
-                          {response.cookieState.validated_str}
-                        </span>
-                        .
-                      </p>
-                      <div className="button-box">
-                        <button className="danger-button" onClick={handleCookieRevoke}>
-                          Revoke
-                        </button>
-                        <button onClick={handleCookieValidate}>Validate</button>
-                      </div>
-                    </>
-                  ) : (
-                    <p>Cookie disabled</p>
-                  )}
-                  {showCookieForm ? (
-                    <>
-                      <textarea
-                        rows={4}
-                        value={cookieFormData}
-                        onChange={e => {
-                          setCookieFormData(e.currentTarget.value);
-                        }}
-                      />
-                      <div className="button-box">
-                        <button onClick={handleCookieUpdate} type="submit">
-                          Submit
-                        </button>
-                        <button onClick={() => setShowCookieForm(false)}>Cancel</button>
-                      </div>
-                    </>
-                  ) : (
-                    <div>
-                      <button onClick={() => setShowCookieForm(true)}>Update Cookie</button>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>PO Token Provider URL</p>
-                </div>
-                <InputConfig
-                  type="text"
-                  name="downloads.pot_provider_url"
-                  value={potProviderUrl}
-                  setValue={setPotProviderUrl}
-                  oldValue={appSettingsConfig.downloads.pot_provider_url}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
-            <div className="info-box-item">
-              <h2 id="sntegrations">Integrations</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <ul>
-                    <li>The API token is used to make automater requests to TA through the API.</li>
-                    <li>
-                      Return Youtube Dislike is a crowdsourced database of dislikes.
-                      <ul>
-                        <li>Make sure to contribute to this excellent project.</li>
-                        <li>
-                          More details{' '}
-                          <a
-                            href="https://returnyoutubedislike.com/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      Sponsorblock is a crowdsourced database of timestamps marking sponsored slots
-                      for a video.
-                      <ul>
-                        <li>This can also be configured on a per channel basis.</li>
-                        <li>Make sure to contribute to this excellent project.</li>
-                        <li>
-                          More details{' '}
-                          <a
-                            href="https://sponsor.ajay.app/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            here
-                          </a>
-                          .
-                        </li>
-                      </ul>
-                    </li>
-                  </ul>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>API token</p>
-                </div>
-                <div>
-                  {showApiToken && <input readOnly value={apiToken} />}
-                  <button onClick={() => setShowApiToken(!showApiToken)}>
-                    {showApiToken ? 'Hide' : 'Show'}
-                  </button>
-                  {showApiToken && (
-                    <Button
-                      className="danger-button"
-                      label="Revoke"
-                      type="button"
-                      onClick={async () => {
-                        await deleteApiToken();
-                        setShowApiToken(false);
-                        setRefresh(true);
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>
-                    Enable{' '}
-                    <a
-                      href="https://returnyoutubedislike.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      returnyoutubedislike
-                    </a>
-                  </p>
-                </div>
-                <ToggleConfig
-                  name="downloads.integrate_ryd"
-                  value={downloadDislikes}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>
-                    Enable{' '}
-                    <a href="https://sponsor.ajay.app/" target="_blank" rel="noopener noreferrer">
-                      Sponsorblock
-                    </a>
-                  </p>
-                </div>
-                <ToggleConfig
-                  name="downloads.integrate_sponsorblock"
-                  value={enableSponsorBlock}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Enable Cast</p>
-                </div>
-                <ToggleConfig
-                  name="application.enable_cast"
-                  value={enableCast}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-            </div>
-            <div className="info-box-item">
-              <MembershipAppsettings show_help_text={userConfig.show_help_text} />
-            </div>
-            <div className="info-box-item">
-              <h2>Snapshots</h2>
-              {userConfig.show_help_text && (
-                <div className="help-text">
-                  <p>
-                    Automatically create daily deduplicated snapshots of the index, stored in
-                    Elasticsearch. Restoring from snapshot replaced your current index with the
-                    index from the snapshot. Disabling snapshots deletes existing snapshots.
-                  </p>
-                </div>
-              )}
-              <div className="settings-box-wrapper">
-                <div>
-                  <p>Enable Index Snapshot</p>
-                </div>
-                <ToggleConfig
-                  name="application.enable_snapshot"
-                  value={enableSnapshots}
-                  updateCallback={handleUpdateConfig}
-                />
-              </div>
-              <div className="settings-box-wrapper">
-                <div></div>
-                <div>
-                  <div>
-                    {appSettingsConfig?.application.enable_snapshot && snapshots && (
-                      <>
-                        <p>
-                          Create next snapshot:{' '}
-                          <span className="settings-current">{snapshots.next_exec_str}</span>,
-                          snapshots expire after{' '}
-                          <span className="settings-current">{snapshots.expire_after}</span>
-                          . <br />
-                          {isSnapshotQueued && <span>Snapshot in progress</span>}
-                          {!isSnapshotQueued && (
-                            <Button
-                              label="Create snapshot now"
-                              id="createButton"
-                              onClick={async () => {
-                                setIsSnapshotQueued(true);
-                                await queueSnapshot();
-                              }}
-                            />
-                          )}
-                        </p>
-                        <br />
-                        {restoringSnapshot && <p>Snapshot restore started</p>}
-                        {!restoringSnapshot && snapshots.snapshots && (
-                          <>
-                            {snapshots.snapshots?.slice(0, visibleSnapshotCount).map(snapshot => (
-                              <p key={snapshot.id}>
-                                <Button
-                                  label="Restore"
-                                  onClick={async () => {
-                                    setRestoringSnapshot(true);
-                                    await restoreSnapshot(snapshot.id);
-                                  }}
-                                />{' '}
-                                Snapshot created on:{' '}
-                                <span className="settings-current">{snapshot.start_date}</span>,
-                                took{' '}
-                                <span className="settings-current">{snapshot.duration_s}s</span> to
-                                create. State: <i>{snapshot.state}</i>
-                              </p>
-                            ))}
-                            {visibleSnapshotCount < snapshots.snapshots.length && (
-                              <Button
-                                label="Load More"
-                                onClick={() => {
-                                  setVisibleSnapshotCount(visibleSnapshotCount + 10);
-                                }}
-                              />
-                            )}
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <PaginationDummy />
-    </>
-  );
+  return <>
+    <title>TA | Application Settings</title>
+    <div className="page settings-page">
+      <h1>Application settings</h1><SettingsNavigation /><Notifications pageName="all" />
+      {appSettingsConfig && <>
+        <section className="settings-section"><header><h2 id="subscriptions">Subscriptions</h2></header><div className="settings-section-body">
+          <SettingRow label="Videos page size" help={userConfig.show_help_text && 'Number of videos checked by a subscription scan; maximum recommended page size is 50.'}><InputConfig type="number" name="subscriptions.channel_size" value={videoPageSize} setValue={setVideoPageSize} oldValue={appSettingsConfig.subscriptions.channel_size} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Live streams page size" help={userConfig.show_help_text && 'Set to 0 to disable streams.'}><InputConfig type="number" name="subscriptions.live_channel_size" value={livePageSize} setValue={setLivePageSize} oldValue={appSettingsConfig.subscriptions.live_channel_size} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Shorts page size" help={userConfig.show_help_text && 'Set to 0 to disable shorts.'}><InputConfig type="number" name="subscriptions.shorts_channel_size" value={shortPageSize} setValue={setShortPageSize} oldValue={appSettingsConfig.subscriptions.shorts_channel_size} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Playlist page size"><InputConfig type="number" name="subscriptions.playlist_size" value={playlistPageSize} setValue={setPlaylistPageSize} oldValue={appSettingsConfig.subscriptions.playlist_size} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Autostart download subscriptions" help={userConfig.show_help_text && 'Automatically start downloading videos from subscriptions with priority.'}><ToggleConfig name="subscriptions.auto_start" value={isAutostart} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Fast add" help={userConfig.show_help_text && 'Extract and add videos in bulk for faster queueing, with less metadata extracted during adding.'}><ToggleConfig name="subscriptions.extract_flat" value={isExtractFlat} updateCallback={handleUpdateConfig} /></SettingRow>
+        </div></section>
+        <section className="settings-section"><header><h2 id="downloads">Downloads</h2></header><div className="settings-section-body">
+          <SettingRow label="Download speed limit (B/s)" help={userConfig.show_help_text && 'Limit download speed to help avoid getting blocked by YouTube.'}><InputConfig type="number" name="downloads.limit_speed" value={currentDownloadSpeed} setValue={setCurrentDownloadSpeed} oldValue={appSettingsConfig.downloads.limit_speed} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Throttled rate limit (B/s)" help={userConfig.show_help_text && 'Restart a download if its speed falls below this limit.'}><InputConfig type="number" name="downloads.throttledratelimit" value={currentThrottledRate} setValue={setCurrentThrottledRate} oldValue={appSettingsConfig.downloads.throttledratelimit} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Sleep interval (s)" help={userConfig.show_help_text && 'Slow YouTube requests to reduce blocking. The interval is randomized ±50%; the minimum recommended value is 10 seconds.'}><InputConfig type="number" name="downloads.sleep_interval" value={currentScrapingSleep} setValue={setCurrentScrapingSleep} oldValue={appSettingsConfig.downloads.sleep_interval} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Auto delete watched (days)" help={userConfig.show_help_text && 'Deletes watched videos after this many days. Cleanup runs after downloads and can also be configured per channel.'}><InputConfig type="number" name="downloads.autodelete_days" value={currentAutodelete} setValue={setCurrentAutodelete} oldValue={appSettingsConfig.downloads.autodelete_days} updateCallback={handleUpdateConfig} /></SettingRow>
+        </div></section>
+        <section className="settings-section"><header><h2 id="format">Download format</h2></header><div className="settings-section-body">
+          <SettingRow label="Download format for yt-dlp" help={userConfig.show_help_text && <>Equivalent to yt-dlp <code>-f</code>; also configurable per channel. Examples: <code>bestvideo[height&lt;=720]+bestaudio/best[height&lt;=720]</code> (720p), <code>bestvideo[height&lt;=1080]+bestaudio/best[height&lt;=1080]</code> (1080p), <code>bestvideo[height&lt;=1080][vcodec*=avc1]+bestaudio[acodec*=mp4a]/mp4</code> (iOS-compatible 1080p), or <code>bv*[vcodec~=av01]+ba[acodec~=mp4a]/bv*[vcodec~=av01]+ba/bv*[vcodec~=avc1]+ba[acodec~=mp4a]/bv*[vcodec~=avc1]+ba/bv*+ba/b</code> (AV1 with fallbacks). <a target="_blank" rel="noreferrer" href="https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#format-selection">Format selection details</a>.</>}><InputConfig type="text" name="downloads.format" value={downloadsFormat} setValue={setDownloadsFormat} oldValue={appSettingsConfig.downloads.format} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Sort download formats" help={userConfig.show_help_text && <>Equivalent to yt-dlp <code>--format-sort</code>; <code>res,codec:av1</code> prefers AV1. Not all codecs work in all browsers. <a target="_blank" rel="noreferrer" href="https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#sorting-formats">Sorting details</a>.</>}><InputConfig type="text" name="downloads.format_sort" value={downloadsFormatSort} setValue={setDownloadsFormatSort} oldValue={appSettingsConfig.downloads.format_sort} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Extractor language" help={userConfig.show_help_text && <>Use a two-letter ISO language code to change indexing when the uploader provides translations. <a target="_blank" rel="noreferrer" href="https://github.com/yt-dlp/yt-dlp#youtube">Details</a>.</>}><InputConfig type="text" name="downloads.extractor_lang" value={downloadsExtractorLang} setValue={setDownloadsExtractorLang} oldValue={appSettingsConfig.downloads.extractor_lang} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Embed metadata" help={userConfig.show_help_text && 'Add metadata and thumbnails directly to the MP4 file.'}><ToggleConfig name="downloads.add_metadata" value={embedMetadata} updateCallback={handleUpdateConfig} /></SettingRow>
+        </div></section>
+        <section className="settings-section"><header><h2 id="subtitles">Subtitles</h2></header><div className="settings-section-body">
+          <SettingRow label="Subtitle language" help={userConfig.show_help_text && <>Enter comma-separated language codes, e.g. <code>en, de, zh-Hans</code>. Additional options appear after choosing a language.</>}><InputConfig type="text" name="downloads.subtitle" value={subtitleLang} setValue={setSubtitleLang} oldValue={appSettingsConfig.downloads.subtitle} updateCallback={handleUpdateConfig} /></SettingRow>
+          {appSettingsConfig.downloads.subtitle && <><SettingRow label="Auto-generated subtitles" help={userConfig.show_help_text && 'Fall back to less accurate auto-generated YouTube subtitles.'}><input className="switch" aria-label="Auto-generated subtitles" type="checkbox" checked={subtitleSource === 'auto'} onChange={event => handleUpdateConfig('downloads.subtitle_source', event.target.checked ? 'auto' : 'user')} /></SettingRow><SettingRow label="Index subtitles" help={userConfig.show_help_text && 'Add full text to the Elasticsearch index; not recommended on low-end hardware.'}><ToggleConfig name="downloads.subtitle_index" value={indexSubtitles} updateCallback={handleUpdateConfig} /></SettingRow></>}
+        </div></section>
+        <section className="settings-section"><header><h2 id="comments">Comments</h2></header><div className="settings-section-body">
+          <SettingRow label="Index comments" help={userConfig.show_help_text && <>Download and index comments for the video detail page. Format: <code>max-comments,max-parents,max-replies,max-replies-per-thread,max-depth</code>. <code>all,100,all,30,all</code> allows 100 parents and 30 replies per thread; <code>1000,all,all,50,2</code> allows 1000 comments, 50 replies per thread and two levels. Extraction is slow. Additional options appear after setting this value.</>}><InputConfig type="text" name="downloads.comment_max" value={commentsMax} setValue={setCommentsMax} oldValue={appSettingsConfig.downloads.comment_max} updateCallback={handleUpdateConfig} /></SettingRow>
+          {appSettingsConfig.downloads.comment_max && <SettingRow label="Comment sort method" help={userConfig.show_help_text && 'Changes how comments are indexed.'}><select aria-label="Comment sort method" name="downloads.comment_sort" value={commentsSort} onChange={event => handleUpdateConfig('downloads.comment_sort', event.target.value)}><option value="top">Sort comments by top</option><option value="new">Sort comments by new</option></select></SettingRow>}
+        </div></section>
+        <section className="settings-section"><header><h2 id="cookie">Cookie</h2></header><div className="settings-section-body">
+          <SettingRow label="Use your cookie for yt-dlp" help={userConfig.show_help_text && <>Import a Netscape-format cookie to authenticate YouTube requests and help avoid blocking. The <a href="https://github.com/tubearchivist/browser-extension" target="_blank" rel="noreferrer">Tube Archivist Companion browser extension</a> supports automatic import.</>}>
+            <span className="setting-current">{response?.cookieState?.cookie_enabled ? <>Cookie enabled. Last validation: <b>{response.cookieState.validated_str}</b>.</> : 'Cookie disabled'}</span>
+            {response?.cookieState?.cookie_enabled && <>{confirmCookie ? <><span>Delete cookie?</span><button className="btn-danger" onClick={async () => { await handleCookieRevoke(); setConfirmCookie(false); }}>Delete</button><button onClick={() => setConfirmCookie(false)}>Cancel</button></> : <button className="btn-danger" onClick={() => setConfirmCookie(true)}>Revoke</button>}<button onClick={handleCookieValidate}>Validate</button></>}
+            {showCookieForm ? <><textarea aria-label="Cookie in Netscape format" rows={4} value={cookieFormData} onChange={e => setCookieFormData(e.currentTarget.value)} /><button className="btn-primary" onClick={handleCookieUpdate}>Submit</button><button onClick={() => setShowCookieForm(false)}>Cancel</button></> : <button onClick={() => setShowCookieForm(true)}>Update cookie</button>}
+          </SettingRow>
+          <SettingRow label="PO Token Provider URL" help={userConfig.show_help_text && <>URL of the PO Token Provider running outside Tube Archivist. See the <a target="_blank" rel="noreferrer" href="https://docs.tubearchivist.com/settings/application/#po-token-provider-url">user guide</a>.</>}><InputConfig type="text" name="downloads.pot_provider_url" value={potProviderUrl} setValue={setPotProviderUrl} oldValue={appSettingsConfig.downloads.pot_provider_url} updateCallback={handleUpdateConfig} /></SettingRow>
+        </div></section>
+        <section className="settings-section"><header><h2 id="integrations">Integrations</h2></header><div className="settings-section-body">
+          <SettingRow label="Return YouTube Dislike" help={userConfig.show_help_text && <>A crowdsourced database of dislikes; consider contributing. <a href="https://returnyoutubedislike.com/" target="_blank" rel="noreferrer">Details</a>.</>}><ToggleConfig name="downloads.integrate_ryd" value={downloadDislikes} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="SponsorBlock" help={userConfig.show_help_text && <>A crowdsourced database of sponsored segment timestamps, also configurable per channel; consider contributing. <a href="https://sponsor.ajay.app/" target="_blank" rel="noreferrer">Details</a>.</>}><ToggleConfig name="downloads.integrate_sponsorblock" value={enableSponsorBlock} updateCallback={handleUpdateConfig} /></SettingRow>
+          <SettingRow label="Enable Cast"><ToggleConfig name="application.enable_cast" value={enableCast} updateCallback={handleUpdateConfig} /></SettingRow>
+        </div></section>
+        <section className="settings-section"><header><h2>Snapshots</h2></header><div className="settings-section-body">
+          <SettingRow label="Enable index snapshot" help={userConfig.show_help_text && 'Automatically create daily deduplicated index snapshots in Elasticsearch. Restoring replaces the current index; disabling snapshots deletes existing snapshots.'}><ToggleConfig name="application.enable_snapshot" value={enableSnapshots} updateCallback={handleUpdateConfig} /></SettingRow>
+          {appSettingsConfig.application.enable_snapshot && snapshots && <SettingRow label="Snapshots"><span className="setting-current">Next: <b>{snapshots.next_exec_str}</b>; expire after <b>{snapshots.expire_after}</b>.</span>{isSnapshotQueued ? <span>Snapshot in progress</span> : <button onClick={async () => { setIsSnapshotQueued(true); await queueSnapshot(); }}>Create snapshot now</button>}{restoringSnapshot ? <span>Snapshot restore started</span> : snapshots.snapshots && <><table className="data-table"><thead><tr><th>Created</th><th>Duration</th><th>State</th><th>Action</th></tr></thead><tbody>{snapshots.snapshots.slice(0, visibleSnapshotCount).map(snapshot => <tr key={snapshot.id}><td>{snapshot.start_date}</td><td>{snapshot.duration_s}s</td><td>{snapshot.state}</td><td>{confirmSnapshot === snapshot.id ? <><span>Replace current index?</span> <button className="btn-danger" onClick={async () => { setRestoringSnapshot(true); await restoreSnapshot(snapshot.id); }}>Confirm restore</button> <button onClick={() => setConfirmSnapshot(null)}>Cancel</button></> : <button className="btn-danger" onClick={() => setConfirmSnapshot(snapshot.id)}>Restore</button>}</td></tr>)}</tbody></table>{visibleSnapshotCount < snapshots.snapshots.length && <button onClick={() => setVisibleSnapshotCount(visibleSnapshotCount + 10)}>Load more</button>}</>}</SettingRow>}
+        </div></section>
+        <section className="settings-section"><header><h2>API token</h2></header><div className="settings-section-body"><SettingRow label="API token" help={userConfig.show_help_text && 'Use this token to make automated requests to the Tube Archivist API.'}>{showApiToken && <input aria-label="API token" readOnly value={apiToken ?? ''} />}<button onClick={() => { setShowApiToken(!showApiToken); setConfirmToken(false); }}>{showApiToken ? 'Hide' : 'Show'}</button>{showApiToken && <><button onClick={() => navigator.clipboard.writeText(apiToken ?? '')}>Copy</button>{confirmToken ? <><span>Revoke API token?</span><button className="btn-danger" onClick={async () => { await deleteApiToken(); setShowApiToken(false); setConfirmToken(false); setRefresh(true); }}>Confirm revoke</button><button onClick={() => setConfirmToken(false)}>Cancel</button></> : <button className="btn-danger" onClick={() => setConfirmToken(true)}>Revoke</button>}</>}</SettingRow></div></section>
+        <MembershipAppsettings show_help_text={userConfig.show_help_text} />
+      </>}
+    </div><PaginationDummy />
+  </>;
 };
 
 export default SettingsApplication;

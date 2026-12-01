@@ -24,22 +24,23 @@ const ApplicationStats = ({
     {
       title: 'Channels: ',
       data: {
+        Total: formatNumbers(channelStats.doc_count || 0),
         Subscribed: formatNumbers(channelStats.subscribed_true || 0),
         Active: formatNumbers(channelStats.active_true || 0),
-        Total: formatNumbers(channelStats.doc_count || 0),
       },
     },
     {
       title: 'Playlists: ',
       data: {
+        Total: formatNumbers(playlistStats.doc_count || 0),
         Subscribed: formatNumbers(playlistStats.subscribed_true || 0),
         Active: formatNumbers(playlistStats.active_true || 0),
-        Total: formatNumbers(playlistStats.doc_count || 0),
       },
     },
     {
-      title: `Downloads Pending: ${downloadStats.pending || 0}`,
+      title: 'Downloads pending',
       data: {
+        Total: formatNumbers(downloadStats.pending || 0),
         Videos: formatNumbers(downloadStats.pending_videos || 0),
         Shorts: formatNumbers(downloadStats.pending_shorts || 0),
         Streams: formatNumbers(downloadStats.pending_streams || 0),

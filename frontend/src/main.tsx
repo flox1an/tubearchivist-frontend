@@ -2,7 +2,7 @@ import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom';
 import Routes from './configuration/routes/RouteList';
-import './style.css';
+import './styles/index.css';
 import Base from './pages/Base';
 import About from './pages/About';
 import Channels from './pages/Channels';

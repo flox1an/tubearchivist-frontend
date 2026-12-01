@@ -1,10 +1,8 @@
-import iconThumb from '/img/icon-thumb.svg';
-import iconHeart from '/img/icon-heart.svg';
+import { Heart, ThumbsUp, ChevronDown, ChevronUp } from 'lucide-react';
 import formatDate from '../functions/formatDates';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import Linkify from './Linkify';
 import formatNumbers from '../functions/formatNumbers';
-import Button from './Button';
 
 export type CommentsType = {
   comment_id: string;
@@ -29,72 +27,62 @@ type CommentBoxProps = {
 
 const CommentBox = ({ comment, showThread = false, onTimestampClick }: CommentBoxProps) => {
   const [showSubComments, setShowSubComments] = useState(showThread);
-
-  const hasSubComments =
-    comment.comment_replies !== undefined && comment.comment_replies.length > 0;
-
+  const hasSubComments = comment.comment_replies?.length > 0;
   return (
-    <div className="comment-box">
-      <h3 className={comment.comment_author_is_uploader ? 'comment-highlight' : ''}>
-        {comment.comment_author}
-      </h3>
-      <p>
-        <Linkify onTimestampClick={onTimestampClick}>{comment.comment_text}</Linkify>
-      </p>
-
-      <div className="comment-meta">
-        <span>{formatDate(comment.comment_timestamp * 1000)}</span>
-
-        {comment.comment_likecount > 0 && (
-          <>
-            <span className="space-carrot">|</span>
-            <span className="thumb-icon">
-              <img src={iconThumb} />{' '}
+    <article className="watch-comment">
+      <div className="watch-comment-avatar" aria-hidden="true">
+        {comment.comment_author?.charAt(0).toUpperCase() || '?'}
+      </div>
+      <div className="watch-comment-body">
+        <div className="watch-comment-heading">
+          <strong>
+            {comment.comment_author}
+            {comment.comment_author_is_uploader && ' · Creator'}
+          </strong>
+          <time>{formatDate(comment.comment_timestamp * 1000)}</time>
+        </div>
+        <p>
+          <Linkify onTimestampClick={onTimestampClick}>{comment.comment_text}</Linkify>
+        </p>
+        <div className="watch-comment-meta">
+          {comment.comment_likecount > 0 && (
+            <span>
+              <ThumbsUp size={15} />{' '}
               {formatNumbers(comment.comment_likecount, { notation: 'compact' })}
             </span>
-          </>
-        )}
-
-        {comment.comment_is_favorited && (
-          <>
-            <span className="space-carrot">|</span>
-            <span className="comment-like">
-              <img src={iconHeart} />
+          )}
+          {comment.comment_is_favorited && (
+            <span title="Creator heart">
+              <Heart size={15} /> Creator heart
             </span>
+          )}
+        </div>
+        {hasSubComments && (
+          <>
+            <button
+              className="watch-replies-toggle"
+              aria-expanded={showSubComments}
+              onClick={() => setShowSubComments(!showSubComments)}
+            >
+              {showSubComments ? <ChevronUp size={16} /> : <ChevronDown size={16} />}{' '}
+              {comment.comment_replies.length} replies
+            </button>
+            {showSubComments && (
+              <div className="watch-replies">
+                {comment.comment_replies.map(reply => (
+                  <CommentBox
+                    key={reply.comment_id}
+                    comment={reply}
+                    onTimestampClick={onTimestampClick}
+                    showThread={showSubComments}
+                  />
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
-
-      {hasSubComments && (
-        <>
-          <Button
-            onClick={() => {
-              setShowSubComments(!showSubComments);
-            }}
-          >
-            <>
-              <span id="toggle-icon">{showSubComments ? '▲' : '▼'}</span>{' '}
-              {comment.comment_replies?.length} replies
-            </>
-          </Button>
-
-          <div className="comments-replies" style={{ display: 'block' }}>
-            {showSubComments &&
-              comment.comment_replies.map(comment => {
-                return (
-                  <Fragment key={comment.comment_id}>
-                    <CommentBox
-                      comment={comment}
-                      onTimestampClick={onTimestampClick}
-                      showThread={showSubComments}
-                    />
-                  </Fragment>
-                );
-              })}
-          </div>
-        </>
-      )}
-    </div>
+    </article>
   );
 };
 

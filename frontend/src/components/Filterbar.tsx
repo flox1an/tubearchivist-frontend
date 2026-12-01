@@ -1,30 +1,17 @@
-import { useEffect, useState } from 'react';
-import iconSort from '/img/icon-sort.svg';
-import iconAdd from '/img/icon-add.svg';
-import iconSubstract from '/img/icon-substract.svg';
-import iconGridView from '/img/icon-gridview.svg';
-import iconListView from '/img/icon-listview.svg';
-import iconTableView from '/img/icon-tableview.svg';
-import iconFilter from '/img/icon-filter.svg';
-import iconMultiSelect from '/img/icon-multi-select.svg';
+import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { ChevronDown, LayoutGrid, List, Table2 } from 'lucide-react';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { ViewStyleNamesType, ViewStylesEnum } from '../configuration/constants/ViewStyle';
 import updateUserConfig, { UserConfigType } from '../api/actions/updateUserConfig';
-import {
-  SortByEnum,
-  SortByType,
-  SortOrderEnum,
-  SortOrderType,
-  VideoTypes,
-} from '../api/loader/loadVideoListByPage';
+import { SortByEnum, SortByType, VideoTypes } from '../api/loader/loadVideoListByPage';
 import { useFilterBarTempConf } from '../stores/FilterbarTempConf';
 import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
-import Button from './Button';
 import updateDownloadQueue from '../api/actions/updateDownloadQueue';
 import { HideWatchedType } from '../configuration/constants/HideWatched';
 import queueReindex from '../api/actions/queueReindex';
-import { useOutletContext } from 'react-router-dom';
 import { ChannelBaseOutletContextType } from '../pages/ChannelAbout';
+import useIsAdmin from '../functions/useIsAdmin';
 
 type FilterbarProps = {
   viewStyle: ViewStyleNamesType;
@@ -39,6 +26,7 @@ const Filterbar = ({
   showSort = true,
   showTypeFilter = false,
 }: FilterbarProps) => {
+  const isAdmin = useIsAdmin();
   const { userConfig, setUserConfig } = useUserConfigStore();
   const {
     selectedVideoIds,
@@ -48,244 +36,210 @@ const Filterbar = ({
     selectedAction,
     setSelectedAction,
   } = useVideoSelectionStore();
-
-  const [showHidden, setShowHidden] = useState(false);
-  const { filterHeight, setFilterHeight, showFilterItems, setShowFilterItems } =
-    useFilterBarTempConf();
+  const { filterHeight, setFilterHeight } = useFilterBarTempConf();
   const { setStartNotification } = useOutletContext() as ChannelBaseOutletContextType;
-
-  const currentViewStyle = userConfig[viewStyle];
-  const currentHideWatched = userConfig[hideWatched];
-  const isGridView = currentViewStyle === ViewStylesEnum.Grid;
-
-  useEffect(() => {
-    if (!showSort) {
-      return;
-    }
-
-    if (currentViewStyle === ViewStylesEnum.Table) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShowHidden(true);
-    } else {
-      setShowHidden(false);
-    }
-  }, [currentViewStyle, showSort]);
-
-  const handleUserConfigUpdate = async (config: Partial<UserConfigType>) => {
-    const updatedUserConfig = await updateUserConfig(config);
-    const { data: updatedUserConfigData } = updatedUserConfig;
-
-    if (updatedUserConfigData) {
-      setUserConfig(updatedUserConfigData);
-    }
+  const [menu, setMenu] = useState<'sort' | 'resolution' | null>(null);
+  const update = async (config: Partial<UserConfigType>) => {
+    const result = await updateUserConfig(config);
+    if (result.data) setUserConfig(result.data);
   };
-
-  const redownloadSelected = async (ids: string[]) => {
-    updateDownloadQueue({
-      youtubeIdStrings: ids.join(' '),
-      autostart: true,
-      force: true,
-    });
-  };
-
-  const reindexSelected = async (ids: string[]) => {
-    queueReindex(ids, 'video');
-    if (setStartNotification !== undefined) setStartNotification(true);
-  };
-
-  const actionList = [
+  const actions = [
     {
       label: 'Redownload',
-      handler: redownloadSelected,
+      handler: async (ids: string[]) => {
+        await updateDownloadQueue({
+          youtubeIdStrings: ids.join(' '),
+          autostart: true,
+          force: true,
+        });
+      },
     },
     {
       label: 'Reindex',
-      handler: reindexSelected,
+      handler: async (ids: string[]) => {
+        await queueReindex(ids, 'video');
+        setStartNotification?.(true);
+      },
     },
   ];
-
-  const handleActionSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value;
-    if (value === '') {
-      setSelectedAction(null);
-    } else {
-      setSelectedAction(actionList[Number(value)].handler);
-    }
-  };
-
-  const handleSelectedActionRun = async () => {
-    if (selectedAction) {
-      selectedAction(selectedVideoIds);
-      setSelectedAction(null);
-      clearSelected();
-      setShowSelection(false);
-    }
-  };
-
   return (
-    <>
-      <div className="view-controls">
-        <div className="view-icons">
-          <img
-            alt="icon multi select"
-            src={iconMultiSelect}
-            onClick={() => setShowSelection(!showSelection)}
-            title={showSelection ? 'Hide multi select boxes' : 'Show multi select boxes'}
-          />
-          {showFilterItems && (
-            <div>
-              <span>Filter:</span>
-              <select
-                value={currentHideWatched === null ? '' : currentHideWatched.toString()}
-                onChange={event => {
-                  handleUserConfigUpdate({
-                    [hideWatched]: event.target.value === '' ? null : event.target.value === 'true',
-                  });
-                }}
-              >
-                <option value="">All watched state</option>
-                <option value="true">Watched only</option>
-                <option value="false">Unwatched only</option>
-              </select>
-              {showTypeFilter && (
-                <select
-                  value={userConfig.vid_type_filter === null ? '' : userConfig.vid_type_filter}
-                  onChange={event => {
-                    handleUserConfigUpdate({
-                      vid_type_filter:
-                        event.target.value === '' ? null : (event.target.value as VideoTypes),
-                    });
-                  }}
+    <div
+      className="filterbar-wrap"
+      onKeyDown={event => {
+        if (event.key === 'Escape') setMenu(null);
+      }}
+    >
+      <div className="filterbar">
+        <div className="filter-chips">
+          {(
+            [
+              ['All', null],
+              ['Unwatched', false],
+              ['Watched', true],
+            ] as const
+          ).map(([label, value]) => (
+            <button
+              key={label}
+              className="chip"
+              aria-pressed={userConfig[hideWatched] === value}
+              onClick={() => update({ [hideWatched]: value })}
+            >
+              {label}
+            </button>
+          ))}
+          {showTypeFilter && (
+            <>
+              <span className="filter-divider" />
+              {(['videos', 'streams', 'shorts'] as VideoTypes[]).map(type => (
+                <button
+                  key={type}
+                  className="chip capitalize"
+                  aria-pressed={userConfig.vid_type_filter === type}
+                  onClick={() =>
+                    update({ vid_type_filter: userConfig.vid_type_filter === type ? null : type })
+                  }
                 >
-                  <option value="">All Types</option>
-                  <option value="videos">Videos</option>
-                  <option value="streams">Streams</option>
-                  <option value="shorts">Shorts</option>
-                </select>
-              )}
-              <input
-                placeholder="height in px"
-                value={filterHeight}
-                onChange={e => setFilterHeight(e.target.value)}
-              />
-            </div>
+                  {type}
+                </button>
+              ))}
+            </>
           )}
-          <img
-            src={iconFilter}
-            alt="icon filter"
-            onClick={() => setShowFilterItems(!showFilterItems)}
-          />
-          {showHidden && (
-            <div className="sort">
-              <span>Sort:</span>
-              <select
-                name="sort_by"
-                id="sort"
-                value={userConfig.sort_by}
-                onChange={event => {
-                  handleUserConfigUpdate({ sort_by: event.target.value as SortByType });
-                }}
-              >
-                {Object.entries(SortByEnum).map(([key, value], idx) => {
-                  return (
-                    <option key={idx} value={value}>
-                      {key}
-                    </option>
-                  );
-                })}
-              </select>
-              <select
-                name="sort_order"
-                id="sort-order"
-                value={userConfig.sort_order}
-                onChange={event => {
-                  handleUserConfigUpdate({ sort_order: event.target.value as SortOrderType });
-                }}
-              >
-                {Object.entries(SortOrderEnum).map(([key, value], idx) => {
-                  return (
-                    <option key={idx} value={value}>
-                      {key}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+          {isAdmin && (
+            <button
+              className="chip"
+              aria-pressed={showSelection}
+              onClick={() => setShowSelection(!showSelection)}
+            >
+              Select
+            </button>
           )}
+        </div>
+        <div className="filter-tools">
+          <div className="filter-menu">
+            <button
+              className="chip"
+              aria-expanded={menu === 'resolution'}
+              onClick={() => setMenu(menu === 'resolution' ? null : 'resolution')}
+            >
+              Resolution{filterHeight ? `: ${filterHeight}p` : ''}
+              <ChevronDown size={16} />
+            </button>
+            {menu === 'resolution' && (
+              <div className="menu" role="menu">
+                {['', '2160', '1440', '1080', '720', '480', '360'].map(height => (
+                  <button
+                    role="menuitem"
+                    key={height}
+                    onClick={() => {
+                      setFilterHeight(height);
+                      setMenu(null);
+                    }}
+                  >
+                    {height ? `${height}p` : 'Any'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {showSort && (
-            <img
-              src={iconSort}
-              alt="sort-icon"
-              onClick={() => {
-                setShowHidden(!showHidden);
-              }}
-              id="animate-icon"
-            />
-          )}
-          {userConfig.grid_items !== undefined && isGridView && (
-            <div className="grid-count">
-              {userConfig.grid_items < 7 && (
-                <img
-                  src={iconAdd}
-                  onClick={() => {
-                    handleUserConfigUpdate({ grid_items: userConfig.grid_items + 1 });
-                  }}
-                  alt="grid plus row"
-                />
-              )}
-              {userConfig.grid_items > 3 && (
-                <img
-                  src={iconSubstract}
-                  onClick={() => {
-                    handleUserConfigUpdate({ grid_items: userConfig.grid_items - 1 });
-                  }}
-                  alt="grid minus row"
-                />
+            <div className="filter-menu">
+              <button
+                className="chip"
+                aria-expanded={menu === 'sort'}
+                onClick={() => setMenu(menu === 'sort' ? null : 'sort')}
+              >
+                Sort <ChevronDown size={16} />
+              </button>
+              {menu === 'sort' && (
+                <div className="menu" role="menu">
+                  {Object.entries(SortByEnum).map(([label, value]) => (
+                    <button
+                      role="menuitem"
+                      key={value}
+                      onClick={() => {
+                        update({ sort_by: value as SortByType });
+                        setMenu(null);
+                      }}
+                    >
+                      {userConfig.sort_by === value ? '✓ ' : ''}
+                      {label}
+                    </button>
+                  ))}
+                  <hr />
+                  {(['asc', 'desc'] as const).map(order => (
+                    <button
+                      role="menuitem"
+                      key={order}
+                      onClick={() => {
+                        update({ sort_order: order });
+                        setMenu(null);
+                      }}
+                    >
+                      {userConfig.sort_order === order ? '✓ ' : ''}
+                      {order === 'asc' ? 'Ascending' : 'Descending'}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           )}
-          <img
-            src={iconGridView}
-            onClick={() => {
-              handleUserConfigUpdate({ [viewStyle]: ViewStylesEnum.Grid });
-            }}
-            alt="grid view"
-          />
-          <img
-            src={iconListView}
-            onClick={() => {
-              handleUserConfigUpdate({ [viewStyle]: ViewStylesEnum.List });
-            }}
-            alt="list view"
-          />
-          <img
-            src={iconTableView}
-            onClick={() => {
-              handleUserConfigUpdate({ [viewStyle]: ViewStylesEnum.Table });
-            }}
-            alt="table view"
-          />
+          <div className="view-segment" aria-label="View style">
+            {(
+              [
+                [ViewStylesEnum.Grid, 'Grid', LayoutGrid],
+                [ViewStylesEnum.List, 'List', List],
+                [ViewStylesEnum.Table, 'Table', Table2],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                className="icon-btn"
+                aria-label={`${label} view`}
+                aria-pressed={userConfig[viewStyle] === value}
+                onClick={() => update({ [viewStyle]: value })}
+              >
+                <Icon size={18} />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      {showSelection && (
-        <div className="info-box-item">
-          <p>
-            Selected Videos: {selectedVideoIds.length} -{' '}
-            <Button onClick={clearSelected}>Clear</Button>
-          </p>
-          <p>Apply action:</p>
-          <select onChange={handleActionSelectChange}>
-            <option value="">---</option>
-            {actionList.map((actionItem, idx) => (
-              <option key={idx} value={idx}>
-                {actionItem.label}
+      {isAdmin && showSelection && (
+        <div className="selection-bar">
+          <span>{selectedVideoIds.length} selected</span>
+          <button onClick={clearSelected}>Clear</button>
+          <select
+            aria-label="Selection action"
+            defaultValue=""
+            onChange={event =>
+              setSelectedAction(
+                event.target.value === '' ? null : actions[Number(event.target.value)].handler,
+              )
+            }
+          >
+            <option value="">Choose action</option>
+            {actions.map((action, index) => (
+              <option key={action.label} value={index}>
+                {action.label}
               </option>
             ))}
           </select>
-          {selectedAction !== null && <Button onClick={handleSelectedActionRun}>Apply</Button>}
+          <button
+            disabled={!selectedAction || !selectedVideoIds.length}
+            onClick={() => {
+              if (selectedAction) {
+                selectedAction(selectedVideoIds);
+                setSelectedAction(null);
+                clearSelected();
+                setShowSelection(false);
+              }
+            }}
+          >
+            Apply
+          </button>
         </div>
       )}
-    </>
+    </div>
   );
 };
 

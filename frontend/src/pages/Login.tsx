@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import Routes from '../configuration/routes/RouteList';
 import { useNavigate } from 'react-router-dom';
-import Colours from '../configuration/colours/Colours';
-import Button from '../components/Button';
+import LoadingIndicator from '../components/LoadingIndicator';
 import signIn from '../api/actions/signIn';
 import loadAuth from '../api/loader/loadAuth';
-import LoadingIndicator from '../components/LoadingIndicator';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -73,123 +71,82 @@ const Login = () => {
   }, [navigate]);
 
   return (
-    <>
-      <title>TA | Welcome</title>
-      <Colours />
-      <div className="boxed-content login-page">
-        <img alt="tube-archivist-logo" />
-        <h1>Tube Archivist</h1>
-        <h2>Your Self Hosted YouTube Media Server</h2>
+    <main className="auth-screen">
+      <title>TA | Sign in</title>
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="brand-name">
+            Tube<b>Archivist</b>
+          </span>
+        </div>
+        <h1>Sign in</h1>
 
         {errorMessage !== null && (
-          <p className="danger-zone">
-            Failed to login.
-            <br />
-            {errorMessage}
+          <p className="auth-error" role="alert">
+            Sign-in failed: {errorMessage}
           </p>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <label className="field">
+          <span>Username</span>
           <input
             type="text"
             name="username"
-            id="id_username"
-            placeholder="Username"
             autoComplete="username"
             maxLength={150}
-            required={true}
+            required
+            autoFocus
             value={username}
             onChange={event => setUsername(event.target.value)}
           />
+        </label>
 
-          <br />
-
+        <label className="field">
+          <span>Password</span>
           <input
             type="password"
             name="password"
-            id="id_password"
-            placeholder="Password"
             autoComplete="current-password"
-            required={true}
+            required
             value={password}
             onChange={event => setPassword(event.target.value)}
           />
+        </label>
 
-          <br />
+        <label className="check">
+          <input
+            type="checkbox"
+            name="remember_me"
+            checked={saveLogin}
+            onChange={() => setSaveLogin(!saveLogin)}
+          />
+          Remember me
+        </label>
 
-          <p>
-            Remember me:{' '}
-            <input
-              type="checkbox"
-              name="remember_me"
-              id="id_remember_me"
-              checked={saveLogin}
-              onChange={() => {
-                setSaveLogin(!saveLogin);
-              }}
-            />
+        {waitingForBackend ? (
+          <p className="auth-wait">
+            <LoadingIndicator /> Waiting for the backend…
           </p>
-
-          <input type="hidden" name="next" value={Routes.Home} />
-
-          {waitingForBackend && (
-            <>
-              <p>
-                Waiting for backend <LoadingIndicator />
-              </p>
-            </>
-          )}
-
-          {!waitingForBackend && <Button label="Login" type="submit" />}
-        </form>
-
-        {waitedCount > 10 && (
-          <div className="info-box">
-            <div className="info-box-item">
-              <h2>Having issues?</h2>
-
-              <div className="help-text left-align">
-                <p>Please verify that you setup your environment correctly:</p>
-                <ul>
-                  <li
-                    onClick={() => {
-                      navigator.clipboard.writeText(`TA_HOST=${window.location.origin}`);
-                    }}
-                  >
-                    TA_HOST={window.location.origin}
-                  </li>
-                  <li
-                    onClick={() => {
-                      navigator.clipboard.writeText('REDIS_CON=redis://archivist-redis:6379');
-                    }}
-                  >
-                    REDIS_CON=redis://archivist-redis:6379
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
+        ) : (
+          <button className="btn-primary" type="submit">
+            Sign in
+          </button>
         )}
 
-        <p className="login-links">
-          <span>
-            <a href="https://github.com/tubearchivist/tubearchivist" target="_blank">
-              Github
-            </a>
-          </span>{' '}
-          <span>
-            <a href="https://github.com/tubearchivist/tubearchivist#donate" target="_blank">
-              Donate
-            </a>
-          </span>
-        </p>
-      </div>
-      <div className="footer-colors">
-        <div className="col-1"></div>
-        <div className="col-2"></div>
-        <div className="col-3"></div>
-      </div>
-    </>
+        {waitedCount > 10 && (
+          <div className="auth-help">
+            <p>Backend still unreachable. Check these environment variables:</p>
+            <code>TA_HOST={window.location.origin}</code>
+            <code>REDIS_CON=redis://archivist-redis:6379</code>
+          </div>
+        )}
+      </form>
+    </main>
   );
 };
 

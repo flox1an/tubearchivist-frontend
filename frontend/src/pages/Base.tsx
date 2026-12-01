@@ -1,6 +1,6 @@
 import { Outlet, useLoaderData, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
-import Colours from '../configuration/colours/Colours';
+import { useUiPrefsStore } from '../stores/UiPrefsStore';
 import { UserConfigType } from '../api/actions/updateUserConfig';
 import { useCallback, useEffect } from 'react';
 import Navigation from '../components/Navigation';
@@ -41,6 +41,7 @@ const Base = () => {
   const { setUserConfig } = useUserConfigStore();
   const { setUserAccount } = useUserAccountStore();
   const { setAppSettingsConfig } = useAppSettingsStore();
+  const sidebarCollapsed = useUiPrefsStore(state => state.sidebarCollapsed);
 
   const { userConfig, userAccount, appSettings, auth } = useLoaderData() as BaseLoaderData;
   const currentPageFromUrl = Number(searchParams.get('page'));
@@ -71,15 +72,13 @@ const Base = () => {
   );
 
   return (
-    <>
-      <Colours />
-      <div className="main-content">
-        <Navigation />
-        {/** Outlet: https://reactrouter.com/en/main/components/outlet */}
+    <div className={`app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Navigation />
+      <main className="app-main">
         <Outlet context={{ currentPage, setCurrentPage }} />
-      </div>
-      <Footer />
-    </>
+        <Footer />
+      </main>
+    </div>
   );
 };
 

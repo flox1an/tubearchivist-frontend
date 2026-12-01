@@ -9,23 +9,24 @@ type VideoListProps = {
   viewStyle: ViewStylesType;
   playlistId?: string;
   showReorderButton?: boolean;
-  allowInlinePlay?: boolean;
   refreshVideoList: (refresh: boolean) => void;
+  emptyMessage?: string;
 };
 
+// Renders its own grid/list container; callers must not wrap it in another grid.
 const VideoList = ({
   videoList,
   viewStyle,
   playlistId,
   showReorderButton = false,
-  allowInlinePlay = true,
   refreshVideoList,
+  emptyMessage = 'No videos found.',
 }: VideoListProps) => {
   if (!videoList) {
     return <LoadingIndicator />;
   }
   if (videoList.length === 0) {
-    return <h2>No videos found...</h2>;
+    return <p className="empty-state">{emptyMessage}</p>;
   }
 
   if (viewStyle === ViewStylesEnum.Table) {
@@ -33,21 +34,18 @@ const VideoList = ({
   }
 
   return (
-    <>
-      {videoList.map(video => {
-        return (
-          <VideoListItem
-            key={video.youtube_id}
-            video={video}
-            viewStyle={viewStyle}
-            playlistId={playlistId}
-            showReorderButton={showReorderButton}
-            allowInlinePlay={allowInlinePlay}
-            refreshVideoList={refreshVideoList}
-          />
-        );
-      })}
-    </>
+    <div className={`vgrid ${viewStyle}`}>
+      {videoList.map(video => (
+        <VideoListItem
+          key={video.youtube_id}
+          video={video}
+          viewStyle={viewStyle}
+          playlistId={playlistId}
+          showReorderButton={showReorderButton}
+          refreshVideoList={refreshVideoList}
+        />
+      ))}
+    </div>
   );
 };
 

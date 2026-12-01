@@ -1,6 +1,4 @@
-import { Fragment } from 'react';
 import humanFileSize from '../functions/humanFileSize';
-import StatsInfoBoxItem from './StatsInfoBoxItem';
 import formatNumbers from '../functions/formatNumbers';
 import { VideoStatsType } from '../api/loader/loadStatsVideo';
 
@@ -14,40 +12,12 @@ const VideoTypeStats = ({ videoStats, useSIUnits }: VideoTypeStatsProps) => {
     return <p id="loading">Loading...</p>;
   }
 
-  const cards = [
-    {
-      title: 'Regular Videos: ',
-      data: {
-        Videos: formatNumbers(videoStats?.type_videos?.doc_count || 0),
-        ['Media Size']: humanFileSize(videoStats?.type_videos?.media_size || 0, useSIUnits),
-        Duration: videoStats?.type_videos?.duration_str || 'NA',
-      },
-    },
-    {
-      title: 'Shorts: ',
-      data: {
-        Videos: formatNumbers(videoStats?.type_shorts?.doc_count || 0),
-        ['Media Size']: humanFileSize(videoStats?.type_shorts?.media_size || 0, useSIUnits),
-        Duration: videoStats?.type_shorts?.duration_str || 'NA',
-      },
-    },
-    {
-      title: 'Streams: ',
-      data: {
-        Videos: formatNumbers(videoStats?.type_streams?.doc_count || 0),
-        ['Media Size']: humanFileSize(videoStats?.type_streams?.media_size || 0, useSIUnits),
-        Duration: videoStats?.type_streams?.duration_str || 'NA',
-      },
-    },
-  ];
-
-  return cards.map(card => {
-    return (
-      <Fragment key={card.title}>
-        <StatsInfoBoxItem title={card.title} card={card.data} />
-      </Fragment>
-    );
-  });
+  const types = [
+    ['Regular videos', videoStats.type_videos],
+    ['Shorts', videoStats.type_shorts],
+    ['Streams', videoStats.type_streams],
+  ] as const;
+  return <div className="stat-tile"><h3>Video types</h3><div className="stat-sub">{types.map(([label, stats]) => <div key={label}><strong>{label}: {formatNumbers(stats?.doc_count || 0)}</strong><br />{humanFileSize(stats?.media_size || 0, useSIUnits)} · {stats?.duration_str || 'NA'}</div>)}</div></div>;
 };
 
 export default VideoTypeStats;

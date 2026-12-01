@@ -1,9 +1,7 @@
-const LoadingIndicator = () => {
-  return (
-    <div className="lds-ring" style={{ color: 'var(--accent-font-dark)' }}>
-      <div />
-    </div>
-  );
-};
+const LoadingIndicator = () => (
+  <div className="lds-ring" role="status" aria-label="Loading">
+    <div />
+  </div>
+);
 
 export default LoadingIndicator;

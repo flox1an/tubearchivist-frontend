@@ -1,11 +1,6 @@
-import iconRescan from '/img/icon-rescan.svg';
-import iconDownload from '/img/icon-download.svg';
-import iconAdd from '/img/icon-add.svg';
-import iconSubstract from '/img/icon-substract.svg';
-import iconGridView from '/img/icon-gridview.svg';
-import iconListView from '/img/icon-listview.svg';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { ChevronDown, Download as DownloadIcon, LayoutGrid, List, LoaderCircle, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { ConfigType } from './Home';
 import loadDownloadQueue from '../api/loader/loadDownloadQueue';
 import { OutletContextType } from './Base';
@@ -15,7 +10,7 @@ import updateDownloadQueue from '../api/actions/updateDownloadQueue';
 import updateTaskByName from '../api/actions/updateTaskByName';
 import Notifications from '../components/Notifications';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
-import Button from '../components/Button';
+import '../styles/downloads.css';
 import DownloadListItem from '../components/DownloadListItem';
 import loadDownloadAggs, { DownloadAggsType } from '../api/loader/loadDownloadAggs';
 import { useUserConfigStore } from '../stores/UserConfigStore';
@@ -26,7 +21,7 @@ import updateDownloadQueueByFilter, {
   DownloadQueueStatus,
 } from '../api/actions/updateDownloadQueueByFilter';
 
-type Download = {
+export type DownloadItem = {
   auto_start: boolean;
   channel_id: string;
   channel_indexed: boolean;
@@ -45,7 +40,7 @@ type Download = {
 };
 
 export type DownloadResponseType = {
-  data?: Download[];
+  data?: DownloadItem[];
   config?: ConfigType;
   paginate?: PaginationType;
 };
@@ -88,21 +83,13 @@ const Download = () => {
 
   const downloadCount = pagination?.total_hits;
 
-  const channel_filter_name =
-    downloadResponseData?.data?.length && downloadResponseData?.data?.length > 0
-      ? downloadResponseData?.data[0].channel_name
-      : '';
-
   const viewStyle = userConfig.view_style_downloads;
-  const gridItems = userConfig.grid_items;
   const showIgnored =
     ignoredOnlyParam !== null ? ignoredOnlyParam === 'true' : userConfig.show_ignored_only;
 
   const showIgnoredFilter = showIgnored ? 'ignore' : 'pending';
 
   const isGridView = viewStyle === ViewStylesEnum.Grid;
-  const gridView = isGridView ? `boxed-${gridItems}` : '';
-  const gridViewGrid = isGridView ? `grid-${gridItems}` : '';
 
   const handleUserConfigUpdate = async (config: Partial<UserConfigType>) => {
     const updatedUserConfig = await updateUserConfig(config);
@@ -167,411 +154,93 @@ const Download = () => {
     refreshDownloadQueue();
   };
 
+  const setFilter = (key: string, value: string | null) => {
+    const params = new URLSearchParams(searchParams);
+    if (value === null) params.delete(key);
+    else params.set(key, value);
+    setSearchParams(params);
+    setCurrentPage(1);
+  };
+
   return (
-    <>
+    <div className="page downloads-page">
       <title>TA | Downloads</title>
       <ScrollToTopOnNavigate />
-      <div className="boxed-content">
-        <div className="title-bar">
-          <h1>Downloads {channelFilterFromUrl && ` for ${channel_filter_name}`}</h1>
-        </div>
-        <Notifications
-          pageName="download"
-          update={rescanPending || downloadPending}
-          setShouldRefresh={isDone => {
-            if (!isDone) {
-              setRescanPending(false);
-              setDownloadPending(false);
-              refreshDownloadQueue();
-            }
-          }}
-        />
-        <div id="downloadControl"></div>
-        <div className="info-box info-box-3">
-          <div className="icon-text">
-            <img
-              id="rescan-icon"
-              className={rescanPending ? 'rotate-img' : ''}
-              onClick={async () => {
-                setRescanPending(!rescanPending);
-                await updateTaskByName('update_subscribed');
-              }}
-              src={iconRescan}
-              alt="rescan-icon"
-            />
-            <p>Rescan subscriptions</p>
-          </div>
-          <div className="icon-text">
-            <img
-              id="download-icon"
-              className={downloadPending ? 'bounce-img' : ''}
-              onClick={async () => {
-                setDownloadPending(!downloadPending);
-                await updateTaskByName('download_pending');
-              }}
-              src={iconDownload}
-              alt="download-icon"
-            />
-            <p>Start download</p>
-          </div>
-          <div className="icon-text">
-            <img
-              className={showHiddenForm ? 'pulse-img' : ''}
-              onClick={() => {
-                setShowHiddenForm(!showHiddenForm);
-              }}
-              src={iconAdd}
-              alt="add-icon"
-            />
-            <p>Add to download queue</p>
-
-            {showHiddenForm && (
-              <div className="show-form">
-                <div>
-                  <div className="toggle">
-                    <div className="toggleBox">
-                      <input
-                        id="hide_watched"
-                        type="checkbox"
-                        checked={addAsFlat}
-                        onChange={() => setAddAsFlat(!addAsFlat)}
-                      />
-                      {addAsFlat ? (
-                        <label htmlFor="" className="onbtn">
-                          On
-                        </label>
-                      ) : (
-                        <label htmlFor="" className="ofbtn">
-                          Off
-                        </label>
-                      )}
-                    </div>
-                    <span>Fast add</span>
-                  </div>
-                  <div className="toggle">
-                    <div className="toggleBox">
-                      <input
-                        id="add_force"
-                        type="checkbox"
-                        checked={addAsForce}
-                        onChange={() => setAddAsForce(!addAsForce)}
-                      />
-                      {addAsForce ? (
-                        <label htmlFor="" className="onbtn">
-                          On
-                        </label>
-                      ) : (
-                        <label htmlFor="" className="ofbtn">
-                          Off
-                        </label>
-                      )}
-                    </div>
-                    <span>Re-Download</span>
-                  </div>
-                  <div className="toggle">
-                    <div className="toggleBox">
-                      <input
-                        id="hide_watched"
-                        type="checkbox"
-                        checked={addAsAutoStart}
-                        onChange={() => setAddAsAutoStart(!addAsAutoStart)}
-                      />
-                      {addAsAutoStart ? (
-                        <label htmlFor="" className="onbtn">
-                          On
-                        </label>
-                      ) : (
-                        <label htmlFor="" className="ofbtn">
-                          Off
-                        </label>
-                      )}
-                    </div>
-                    <span>Auto Download</span>
-                  </div>
-                  <textarea
-                    value={downloadQueueText}
-                    onChange={e => setDownloadQueueText(e.target.value)}
-                    cols={40}
-                    rows={4}
-                    placeholder="Enter at least one video, channel or playlist id/URL here..."
-                  />
-                  <Button
-                    label="Add to queue"
-                    onClick={async () => {
-                      if (downloadQueueText.trim()) {
-                        await updateDownloadQueue({
-                          youtubeIdStrings: downloadQueueText,
-                          autostart: addAsAutoStart,
-                          flat: addAsFlat,
-                          force: addAsForce,
-                        });
-                        setDownloadQueueText('');
-                        refreshDownloadQueue();
-                        setShowHiddenForm(false);
-                      }
-                    }}
-                  />{' '}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="view-controls three">
-          <div className="toggle">
-            <span>Show only ignored videos:</span>
-            <div className="toggleBox">
-              <input
-                id="showIgnored"
-                onChange={() => {
-                  handleUserConfigUpdate({ show_ignored_only: !showIgnored });
-                  const newParams = new URLSearchParams();
-                  newParams.set('ignored', String(!showIgnored));
-                  setSearchParams(newParams);
-                  refreshDownloadQueue();
-                }}
-                type="checkbox"
-                checked={showIgnored}
-              />
-              {!showIgnored && (
-                <label htmlFor="" className="ofbtn">
-                  Off
-                </label>
-              )}
-              {showIgnored && (
-                <label htmlFor="" className="onbtn">
-                  On
-                </label>
-              )}
-            </div>
-          </div>
-          <div className="view-icons">
-            <Button onClick={() => setShowQueueActions(!showQueueActions)}>
-              {showQueueActions ? 'Hide Advanced' : 'Show Advanced'}
-            </Button>
-
-            {isGridView && (
-              <div className="grid-count">
-                {gridItems < 7 && (
-                  <img
-                    src={iconAdd}
-                    onClick={() => {
-                      handleUserConfigUpdate({ grid_items: gridItems + 1 });
-                    }}
-                    alt="grid plus row"
-                  />
-                )}
-                {gridItems > 3 && (
-                  <img
-                    src={iconSubstract}
-                    onClick={() => {
-                      handleUserConfigUpdate({ grid_items: gridItems - 1 });
-                    }}
-                    alt="grid minus row"
-                  />
-                )}
-              </div>
-            )}
-
-            <img
-              src={iconGridView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_downloads: ViewStylesEnum.Grid as ViewStylesType,
-                });
-              }}
-              alt="grid view"
-            />
-            <img
-              src={iconListView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_downloads: ViewStylesEnum.List as ViewStylesType,
-                });
-              }}
-              alt="list view"
-            />
-          </div>
-        </div>
-        <h3>
-          Total videos in queue: {downloadCount}
-          {downloadCount == 10000 && '+'}{' '}
-          {channelFilterFromUrl && (
-            <>
-              {' - from channel '}
-              <i>{channel_filter_name}</i>
-            </>
-          )}
-          {vidTypeFilterFromUrl && (
-            <>
-              {' - by type '}
-              <i>{vidTypeFilterFromUrl}</i>
-            </>
-          )}
-        </h3>
-        {showQueueActions && (
-          <div className="settings-group">
-            <h3>Search & Filter</h3>
-            <select
-              name="vid_type_filter"
-              id="vid_type_filter"
-              value={vidTypeFilterFromUrl || 'all'}
-              onChange={async event => {
-                const value = event.currentTarget.value;
-                const params = searchParams;
-                if (value !== 'all') {
-                  params.set('vid-type', value);
-                } else {
-                  params.delete('vid-type');
-                }
-                setSearchParams(params);
-              }}
-            >
-              <option value="all">all types</option>
-              <option value="videos">Videos</option>
-              <option value="streams">Streams</option>
-              <option value="shorts">Shorts</option>
-            </select>
-            {channelAggsList && channelAggsList.length > 1 && (
-              <select
-                name="channel_filter"
-                id="channel_filter"
-                value={channelFilterFromUrl || 'all'}
-                onChange={async event => {
-                  const value = event.currentTarget.value;
-
-                  const params = searchParams;
-                  if (value !== 'all') {
-                    params.set('channel', value);
-                  } else {
-                    params.delete('channel');
-                  }
-
-                  setSearchParams(params);
-                }}
-              >
-                <option value="all">all channels</option>
-                {channelAggsList.map(channel => {
-                  const [name, id] = channel.key;
-                  const count = channel.doc_count;
-
-                  return (
-                    <option key={id} value={id}>
-                      {name} ({count})
-                    </option>
-                  );
-                })}
-              </select>
-            )}
-            <select
-              name="error_filter"
-              id="error_filter"
-              value={errorFilterFromUrl || 'all'}
-              onChange={async event => {
-                const value = event.currentTarget.value;
-                const params = searchParams;
-                if (value !== 'all') {
-                  params.set('error', value);
-                } else {
-                  params.delete('error');
-                }
-                setSearchParams(params);
-              }}
-            >
-              <option value="all">all error state</option>
-              <option value="true">has error</option>
-              <option value="false">has no error</option>
-            </select>
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-            />
-            {searchInput && <Button onClick={() => setSearchInput('')}>Clear</Button>}
-
-            <h3>Bulk actions</h3>
-            <p>
-              Applied filtered by status <i>'{showIgnoredFilter}'</i>
-              {vidTypeFilterFromUrl && (
-                <span>
-                  {' '}
-                  and by type: <i>'{vidTypeFilterFromUrl}'</i>
-                </span>
-              )}
-              {channelFilterFromUrl && (
-                <span>
-                  {' '}
-                  and by channel: <i>'{channel_filter_name}'</i>
-                </span>
-              )}
-              {errorFilterFromUrl && (
-                <span>
-                  {' '}
-                  and by error state: <i>'{errorFilterFromUrl}'</i>
-                </span>
-              )}
-            </p>
-            <div>
-              {showIgnored ? (
-                <div className="button-box">
-                  <Button onClick={() => handleBulkStatusUpdate('pending')}>Add to Queue</Button>
-                </div>
-              ) : (
-                <div className="button-box">
-                  <Button onClick={() => handleBulkStatusUpdate('ignore')}>Ignore</Button>
-                  <Button onClick={() => handleBulkStatusUpdate('priority')}>Download Now</Button>
-                  <Button onClick={() => handleBulkStatusUpdate('clear_error')}>
-                    Clear Errors
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="button-box">
-              {showDeleteConfirm ? (
-                <>
-                  <Button
-                    className="danger-button"
-                    onClick={async () => {
-                      await deleteDownloadQueueByFilter(
-                        showIgnoredFilter,
-                        channelFilterFromUrl,
-                        vidTypeFilterFromUrl,
-                      );
-                      refreshDownloadQueue();
-                      setShowDeleteConfirm(false);
-                    }}
-                  >
-                    Confirm
-                  </Button>
-                  <Button onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
-                </>
-              ) : (
-                <Button onClick={() => setShowDeleteConfirm(!showDeleteConfirm)}>Forget</Button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className={`boxed-content ${gridView}`}>
-        <div className={`video-list ${viewStyle} ${gridViewGrid}`}>
-          {downloadList &&
-            downloadList?.map(download => {
-              return (
-                <Fragment
-                  key={`${download.channel_id}_${download.timestamp}_${download.youtube_id}`}
-                >
-                  <DownloadListItem download={download} setRefresh={refreshDownloadQueue} />
-                </Fragment>
-              );
-            })}
+      <div className="page-head downloads-head">
+        <div><h1>Downloads</h1><span className="muted">{downloadCount ?? 0}{downloadCount === 10000 ? '+' : ''} items</span></div>
+        <div className="downloads-head-actions">
+          <button className="btn-primary" disabled={downloadPending} onClick={async () => { setDownloadPending(true); await updateTaskByName('download_pending'); }}>
+            {downloadPending ? <LoaderCircle className="downloads-spin" size={17} /> : <DownloadIcon size={17} />}{downloadPending ? 'Downloading…' : 'Download queue'}
+          </button>
+          <button disabled={rescanPending} onClick={async () => { setRescanPending(true); await updateTaskByName('update_subscribed'); }}>
+            <RefreshCw className={rescanPending ? 'downloads-spin' : ''} size={17} />{rescanPending ? 'Rescanning…' : 'Rescan subscriptions'}
+          </button>
+          <button aria-expanded={showHiddenForm} onClick={() => setShowHiddenForm(!showHiddenForm)}><Plus size={17} /> Add to queue</button>
         </div>
       </div>
-
-      <div className="boxed-content">
-        {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+      <Notifications pageName="download" update={rescanPending || downloadPending} setShouldRefresh={isDone => {
+        if (!isDone) { setRescanPending(false); setDownloadPending(false); refreshDownloadQueue(); }
+      }} />
+      <div id="downloadControl" />
+      {showHiddenForm && (
+        <form className="downloads-add" onSubmit={async event => {
+          event.preventDefault();
+          if (!downloadQueueText.trim()) return;
+          await updateDownloadQueue({ youtubeIdStrings: downloadQueueText, autostart: addAsAutoStart, flat: addAsFlat, force: addAsForce });
+          setDownloadQueueText(''); refreshDownloadQueue(); setShowHiddenForm(false);
+        }}>
+          <label htmlFor="downloads-urls"><strong>Video, channel or playlist URLs or IDs</strong></label>
+          <textarea id="downloads-urls" value={downloadQueueText} onChange={event => setDownloadQueueText(event.target.value)} rows={4} placeholder="Enter URLs or IDs, one per line" />
+          <div className="downloads-options">
+            {([
+              ['Autostart', 'Start downloading after adding.', addAsAutoStart, setAddAsAutoStart],
+              ['Flat', 'Add quickly without fetching full metadata.', addAsFlat, setAddAsFlat],
+              ['Force', 'Download videos again.', addAsForce, setAddAsForce],
+            ] as const).map(([label, help, checked, setChecked]) => (
+              <label key={label} className="downloads-option"><input className="switch" type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} /><span><strong>{label}</strong>{userConfig.show_help_text && <small>{help}</small>}</span></label>
+            ))}
+          </div>
+          <button className="btn-primary" type="submit" disabled={!downloadQueueText.trim()}><Plus size={16} /> Add to queue</button>
+        </form>
+      )}
+      <div className="downloads-toolbar-wrap" onKeyDown={event => { if (event.key === 'Escape') { setShowQueueActions(false); setShowDeleteConfirm(false); } }}>
+      <div className="downloads-toolbar">
+        <div className="downloads-filter-group" aria-label="Queue status">
+          {([['Pending', false], ['Ignored', true]] as const).map(([label, value]) => <button key={label} className="chip" aria-pressed={showIgnored === value} onClick={() => { handleUserConfigUpdate({ show_ignored_only: value }); setFilter('ignored', String(value)); }}>{label}</button>)}
+        </div>
+        <div className="downloads-filter-group" aria-label="Video type">
+          {([['All', null], ['Videos', 'videos'], ['Streams', 'streams'], ['Shorts', 'shorts']] as const).map(([label, value]) => <button key={label} className="chip" aria-pressed={vidTypeFilterFromUrl === value} onClick={() => setFilter('vid-type', value)}>{label}</button>)}
+        </div>
+        <button className="chip" aria-pressed={errorFilterFromUrl === 'true'} onClick={() => setFilter('error', errorFilterFromUrl === 'true' ? null : 'true')}>Errors only</button>
+        {errorFilterFromUrl === 'false' && <button className="chip" aria-pressed="true" onClick={() => setFilter('error', null)}>No errors ×</button>}
+        <select aria-label="Filter by channel" value={channelFilterFromUrl || 'all'} onChange={event => setFilter('channel', event.target.value === 'all' ? null : event.target.value)}>
+          <option value="all">All channels</option>
+          {channelAggsList?.map(channel => <option key={channel.key[1]} value={channel.key[1]}>{channel.key[0]} ({channel.doc_count})</option>)}
+        </select>
+        <label className="downloads-search"><Search size={16} /><input type="search" aria-label="Search queue" placeholder="Search queue" value={searchInput} onChange={event => setSearchInput(event.target.value)} /></label>
+        <div className="downloads-views" aria-label="View style">
+          <button className="icon-btn" aria-label="Grid view" aria-pressed={isGridView} onClick={() => handleUserConfigUpdate({ view_style_downloads: ViewStylesEnum.Grid as ViewStylesType })}><LayoutGrid size={18} /></button>
+          <button className="icon-btn" aria-label="List view" aria-pressed={!isGridView} onClick={() => handleUserConfigUpdate({ view_style_downloads: ViewStylesEnum.List as ViewStylesType })}><List size={18} /></button>
+        </div>
+        {isGridView && <div className="downloads-density"><button aria-label="Fewer grid columns" disabled={userConfig.grid_items <= 3} onClick={() => handleUserConfigUpdate({ grid_items: userConfig.grid_items - 1 })}>−</button><button aria-label="More grid columns" disabled={userConfig.grid_items >= 7} onClick={() => handleUserConfigUpdate({ grid_items: userConfig.grid_items + 1 })}>+</button></div>}
       </div>
-    </>
+        <div className="downloads-menu">
+          <button className="chip" aria-expanded={showQueueActions} onClick={() => { setShowQueueActions(!showQueueActions); setShowDeleteConfirm(false); }}>Bulk actions <ChevronDown size={16} /></button>
+          {showQueueActions && <div className="menu" role="menu">
+            {showIgnored ? <button role="menuitem" onClick={() => { handleBulkStatusUpdate('pending'); setShowQueueActions(false); }}>Add all to pending</button> : <>
+              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('ignore'); setShowQueueActions(false); }}>Ignore all</button>
+              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('priority'); setShowQueueActions(false); }}>Download all now</button>
+              <button role="menuitem" onClick={() => { handleBulkStatusUpdate('clear_error'); setShowQueueActions(false); }}>Clear errors</button>
+            </>}
+            {showDeleteConfirm ? <div className="downloads-confirm"><span>Forget all items matching status, channel and type? The error filter is not applied.</span><button className="btn-danger" onClick={async () => { await deleteDownloadQueueByFilter(showIgnoredFilter, channelFilterFromUrl, vidTypeFilterFromUrl); refreshDownloadQueue(); setShowDeleteConfirm(false); setShowQueueActions(false); }}>Confirm forget</button><button onClick={() => setShowDeleteConfirm(false)}>Cancel</button></div> : <button role="menuitem" className="downloads-danger" onClick={() => setShowDeleteConfirm(true)}><Trash2 size={16} /> Forget all</button>}
+          </div>}
+        </div>
+      </div>
+      {downloadList && (downloadList.length ? <div className={`vgrid ${isGridView ? 'grid' : 'list'} downloads-grid`} style={isGridView ? { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, max(200px, calc(${100 / userConfig.grid_items}% - 16px))), 1fr))` } : undefined}>
+        {downloadList.map(download => <DownloadListItem key={`${download.channel_id}_${download.timestamp}_${download.youtube_id}`} download={download} setRefresh={refreshDownloadQueue} />)}
+      </div> : <div className="empty-state">Queue is empty. Add videos or rescan your subscriptions.</div>)}
+      {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+    </div>
   );
 };
 

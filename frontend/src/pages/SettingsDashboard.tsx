@@ -20,10 +20,10 @@ import WatchProgressStats from '../components/WatchProgressStats';
 import DownloadHistoryStats from '../components/DownloadHistoryStats';
 import BiggestChannelsStats from '../components/BiggestChannelsStats';
 import Notifications from '../components/Notifications';
-import PaginationDummy from '../components/PaginationDummy';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { FileSizeUnits } from '../api/actions/updateUserConfig';
 import { ApiResponseType } from '../functions/APIClient';
+import { useAuthStore } from '../stores/AuthDataStore';
 
 type DashboardStatsReponses = {
   videoStats?: ApiResponseType<VideoStatsType>;
@@ -39,6 +39,7 @@ type DashboardStatsReponses = {
 
 const SettingsDashboard = () => {
   const { userConfig } = useUserConfigStore();
+  const { auth } = useAuthStore();
 
   const [response, setResponse] = useState<DashboardStatsReponses>({
     videoStats: undefined,
@@ -97,64 +98,19 @@ const SettingsDashboard = () => {
   const useSiUnits = userConfig.file_size_unit === FileSizeUnits.Metric;
 
   return (
-    <>
+    <div className="page settings-page">
       <title>TA | Settings Dashboard</title>
-      <div className="boxed-content">
-        <SettingsNavigation />
-        <Notifications pageName={'all'} />
-        <div className="title-bar">
-          <h1>Your Archive</h1>
-        </div>
-
-        <div className="settings-item">
-          <h2>Overview</h2>
-          <div className="info-box info-box-3">
-            <OverviewStats videoStats={videoStats} useSIUnits={useSiUnits} />
-          </div>
-        </div>
-        <div className="settings-item">
-          <h2>Video Type</h2>
-          <div className="info-box info-box-3">
-            <VideoTypeStats videoStats={videoStats} useSIUnits={useSiUnits} />
-          </div>
-        </div>
-        <div className="settings-item">
-          <h2>Application</h2>
-          <div className="info-box info-box-3">
-            <ApplicationStats
-              channelStats={channelStats}
-              playlistStats={playlistStats}
-              downloadStats={downloadStats}
-            />
-          </div>
-        </div>
-        <div className="settings-item">
-          <h2>Watch Progress</h2>
-          <div className="info-box info-box-2">
-            <WatchProgressStats watchProgressStats={watchProgressStats} />
-          </div>
-        </div>
-        <div className="settings-item">
-          <h2>Download History</h2>
-          <div className="info-box info-box-4">
-            <DownloadHistoryStats downloadHistoryStats={downloadHistoryStats} useSIUnits={false} />
-          </div>
-        </div>
-        <div className="settings-item">
-          <h2>Biggest Channels</h2>
-          <div className="info-box info-box-3">
-            <BiggestChannelsStats
-              biggestChannelsStatsByCount={biggestChannelsStatsByCount}
-              biggestChannelsStatsByDuration={biggestChannelsStatsByDuration}
-              biggestChannelsStatsByMediaSize={biggestChannelsStatsByMediaSize}
-              useSIUnits={useSiUnits}
-            />
-          </div>
-        </div>
-      </div>
-
-      <PaginationDummy />
-    </>
+      <h1>Your Archive</h1><SettingsNavigation /><Notifications pageName="all" />
+      <section className="settings-section"><header><h2>Overview</h2></header><div className="settings-section-body"><div className="stat-grid">
+        <OverviewStats videoStats={videoStats} useSIUnits={useSiUnits} />
+        <ApplicationStats channelStats={channelStats} playlistStats={playlistStats} downloadStats={downloadStats} />
+        <WatchProgressStats watchProgressStats={watchProgressStats} />
+      </div></div></section>
+      <section className="settings-section"><header><h2>Video types</h2></header><div className="settings-section-body"><div className="stat-grid"><VideoTypeStats videoStats={videoStats} useSIUnits={useSiUnits} /></div></div></section>
+      <section className="settings-section"><header><h2>Download history</h2></header><div className="settings-section-body"><DownloadHistoryStats downloadHistoryStats={downloadHistoryStats} useSIUnits={useSiUnits} /></div></section>
+      <section className="settings-section"><header><h2>Biggest channels</h2></header><div className="settings-section-body"><BiggestChannelsStats biggestChannelsStatsByCount={biggestChannelsStatsByCount} biggestChannelsStatsByDuration={biggestChannelsStatsByDuration} biggestChannelsStatsByMediaSize={biggestChannelsStatsByMediaSize} useSIUnits={useSiUnits} /></div></section>
+      <section className="settings-section"><header><h2>Application</h2></header><div className="settings-section-body"><p className="muted">TubeArchivist {auth?.version}</p></div></section>
+    </div>
   );
 };
 

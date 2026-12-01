@@ -6,8 +6,7 @@ import humanFileSize from '../functions/humanFileSize';
 import { FileSizeUnits } from '../api/actions/updateUserConfig';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
-import iconChecked from '/img/icon-seen.svg';
-import iconUnchecked from '/img/icon-unseen.svg';
+import { CheckSquare, Square } from 'lucide-react';
 import bitsToBytes from '../functions/bitsToBytes';
 
 const StreamsTypeEmun = {
@@ -20,7 +19,7 @@ type VideoListItemProps = {
   viewStyle: ViewStylesType;
 };
 
-const VideoListItemTable = ({ videoList, viewStyle }: VideoListItemProps) => {
+const VideoListItemTable = ({ videoList }: VideoListItemProps) => {
   const { userConfig } = useUserConfigStore();
   const { showSelection, selectedVideoIds, removeVideoId, appendVideoId } =
     useVideoSelectionStore();
@@ -43,17 +42,20 @@ const VideoListItemTable = ({ videoList, viewStyle }: VideoListItemProps) => {
   };
 
   return (
-    <div className={`video-item ${viewStyle}`}>
+    <div className="video-table-wrap">
       <table>
         <thead>
           <tr>
             {showSelection && (
               <th>
-                <img
-                  src={anySelected ? iconChecked : iconUnchecked}
-                  className="video-item-select"
+                <button
+                  className="icon-btn"
+                  aria-label="Select all videos on page"
+                  aria-pressed={anySelected}
                   onClick={handleToggleAllCheck}
-                />
+                >
+                  {anySelected ? <CheckSquare size={18} /> : <Square size={18} />}
+                </button>
               </th>
             )}
             <th>Title</th>
@@ -77,15 +79,22 @@ const VideoListItemTable = ({ videoList, viewStyle }: VideoListItemProps) => {
               <tr key={youtube_id}>
                 {showSelection && (
                   <td>
-                    <img
-                      src={selectedVideoIds.includes(youtube_id) ? iconChecked : iconUnchecked}
-                      className="video-item-select"
+                    <button
+                      className="icon-btn"
+                      aria-label={`Select ${title}`}
+                      aria-pressed={selectedVideoIds.includes(youtube_id)}
                       onClick={() =>
                         selectedVideoIds.includes(youtube_id)
                           ? removeVideoId(youtube_id)
                           : appendVideoId(youtube_id)
                       }
-                    />
+                    >
+                      {selectedVideoIds.includes(youtube_id) ? (
+                        <CheckSquare size={18} />
+                      ) : (
+                        <Square size={18} />
+                      )}
+                    </button>
                   </td>
                 )}
                 <td className="no-nowrap title">

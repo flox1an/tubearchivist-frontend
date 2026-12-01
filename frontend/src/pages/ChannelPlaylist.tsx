@@ -5,9 +5,7 @@ import { OutletContextType } from './Base';
 import Pagination from '../components/Pagination';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
 import loadPlaylistList, { PlaylistsResponseType } from '../api/loader/loadPlaylistList';
-import iconGridView from '/img/icon-gridview.svg';
-import iconListView from '/img/icon-listview.svg';
-import iconFilter from '/img/icon-filter.svg';
+import { LayoutGrid, List } from 'lucide-react';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import updateUserConfig, { UserConfigType } from '../api/actions/updateUserConfig';
 import { ApiResponseType } from '../functions/APIClient';
@@ -19,7 +17,6 @@ const ChannelPlaylist = () => {
   const { currentPage, setCurrentPage } = useOutletContext() as OutletContextType;
 
   const [refreshPlaylists, setRefreshPlaylists] = useState(false);
-  const [showFilterItems, setShowFilterItems] = useState(false);
 
   const [playlistsResponse, setPlaylistsResponse] =
     useState<ApiResponseType<PlaylistsResponseType>>();
@@ -55,72 +52,59 @@ const ChannelPlaylist = () => {
   }, [channelId, refreshPlaylists, showSubedOnly, currentPage]);
 
   return (
-    <>
+    <div className="page channel-content">
       <title>TA | Channel: Playlists</title>
       <ScrollToTopOnNavigate />
-      <div className="boxed-content">
-        <div className="view-controls">
-          <div className="view-icons">
-            {showFilterItems && (
-              <div>
-                <span>Filter:</span>
-                <select
-                  value={
-                    userConfig.show_subed_only_playlists === null
-                      ? ''
-                      : userConfig.show_subed_only_playlists.toString()
-                  }
-                  onChange={event => {
-                    handleUserConfigUpdate({
-                      show_subed_only_playlists:
-                        event.target.value === '' ? null : event.target.value === 'true',
-                    });
-                    setRefreshPlaylists(true);
-                  }}
-                >
-                  <option value="">All subscribe state</option>
-                  <option value="true">Subscribed only</option>
-                  <option value="false">Unsubscribed only</option>
-                </select>
-              </div>
-            )}
-            <img
-              src={iconFilter}
-              alt="icon filter"
-              onClick={() => setShowFilterItems(!showFilterItems)}
-            />
-            <img
-              src={iconGridView}
+      <div className="collection-controls">
+        <div className="collection-chips">
+          {(
+            [
+              ['All', null],
+              ['Subscribed', true],
+              ['Not subscribed', false],
+            ] as const
+          ).map(([label, value]) => (
+            <button
+              key={label}
+              className="chip"
+              aria-pressed={showSubedOnly === value}
               onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_playlist: ViewStylesEnum.Grid as ViewStylesType,
-                });
+                handleUserConfigUpdate({ show_subed_only_playlists: value });
+                setRefreshPlaylists(true);
               }}
-              alt="grid view"
-            />
-            <img
-              src={iconListView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_playlist: ViewStylesEnum.List as ViewStylesType,
-                });
-              }}
-              alt="list view"
-            />
-          </div>
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div>
+          <button
+            className="icon-btn"
+            aria-label="Grid view"
+            aria-pressed={viewStyle === ViewStylesEnum.Grid}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_playlist: ViewStylesEnum.Grid as ViewStylesType })
+            }
+          >
+            <LayoutGrid size={19} />
+          </button>
+          <button
+            className="icon-btn"
+            aria-label="List view"
+            aria-pressed={viewStyle === ViewStylesEnum.List}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_playlist: ViewStylesEnum.List as ViewStylesType })
+            }
+          >
+            <List size={19} />
+          </button>
         </div>
       </div>
-
-      <div className={`boxed-content`}>
-        <div className={`playlist-list ${viewStyle}`}>
-          <PlaylistList playlistList={playlistList} setRefresh={setRefreshPlaylists} />
-        </div>
+      <div className={`collection-grid ${viewStyle}`}>
+        <PlaylistList playlistList={playlistList} setRefresh={setRefreshPlaylists} />
       </div>
-
-      <div className="boxed-content">
-        {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
-      </div>
-    </>
+      {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+    </div>
   );
 };
 

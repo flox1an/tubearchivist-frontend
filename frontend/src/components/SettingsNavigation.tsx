@@ -1,35 +1,30 @@
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import Routes from '../configuration/routes/RouteList';
 import useIsAdmin from '../functions/useIsAdmin';
 
 const SettingsNavigation = () => {
   const isAdmin = useIsAdmin();
 
-  return (
-    <>
-      <div className="info-box-item child-page-nav">
-        <Link to={Routes.SettingsDashboard}>
-          <h3>Dashboard</h3>
-        </Link>
-        <Link to={Routes.SettingsUser}>
-          <h3>User</h3>
-        </Link>
+  const tabs = [
+    { to: Routes.SettingsDashboard, label: 'Dashboard' },
+    { to: Routes.SettingsUser, label: 'User' },
+    ...(isAdmin
+      ? [
+          { to: Routes.SettingsApplication, label: 'Application' },
+          { to: Routes.SettingsScheduling, label: 'Scheduling' },
+          { to: Routes.SettingsActions, label: 'Actions' },
+        ]
+      : []),
+  ];
 
-        {isAdmin && (
-          <>
-            <Link to={Routes.SettingsApplication}>
-              <h3>Application</h3>
-            </Link>
-            <Link to={Routes.SettingsScheduling}>
-              <h3>Scheduling</h3>
-            </Link>
-            <Link to={Routes.SettingsActions}>
-              <h3>Actions</h3>
-            </Link>
-          </>
-        )}
-      </div>
-    </>
+  return (
+    <nav className="tabs" aria-label="Settings">
+      {tabs.map(tab => (
+        <NavLink key={tab.to} to={tab.to} end className="tab">
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
   );
 };
 

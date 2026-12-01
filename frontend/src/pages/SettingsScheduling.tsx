@@ -1,8 +1,8 @@
 import Notifications from '../components/Notifications';
 import SettingsNavigation from '../components/SettingsNavigation';
-import Button from '../components/Button';
-import PaginationDummy from '../components/PaginationDummy';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useUserConfigStore } from '../stores/UserConfigStore';
+import { Info } from 'lucide-react';
 import loadSchedule, { ScheduleResponseType } from '../api/loader/loadSchedule';
 import loadAppriseNotification, {
   AppriseNotificationType,
@@ -45,6 +45,8 @@ const getGroupedSchedule = (
 };
 
 const SettingsScheduling = () => {
+  const { userConfig } = useUserConfigStore();
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(false);
 
   const [scheduleResponse, setScheduleResponse] = useState<ApiResponseType<ScheduleResponseType>>();
@@ -113,539 +115,47 @@ const SettingsScheduling = () => {
     runBackup,
     thumbnailCheckSchedule,
     updateSubscribedSchedule,
-    download_pending,
   } = getGroupedSchedule(scheduleResponse);
 
+  const tasks = [
+    { name: 'update_subscribed' as const, label: 'Rescan subscriptions', help: 'Periodically rescan your subscriptions.', value: updateSubscribed, set: setUpdateSubscribed, current: updateSubscribedSchedule, error: updateSubscribedError, setError: setUpdateSubscribedError },
+    { name: 'download_pending' as const, label: 'Start download', help: 'Automatically download pending videos.', value: downloadPending, set: setDownloadPending, current: downloadPendingSchedule, error: downloadPendingError, setError: setDownloadPendingError },
+    { name: 'check_reindex' as const, label: 'Refresh metadata', help: 'Refresh metadata from YouTube.', value: checkReindex, set: setCheckReindex, current: checkReindexSchedule, error: checkReindexError, setError: setCheckReindexError },
+    { name: 'thumbnail_check' as const, label: 'Thumbnail check', help: 'Periodically check and clean up thumbnails.', value: thumbnailCheck, set: setThumbnailCheck, current: thumbnailCheckSchedule, error: thumnailCheckError, setError: setThumnailCheckError },
+    { name: 'run_backup' as const, label: 'ZIP file index backup', help: 'Automatically back up metadata to a ZIP file.', value: zipBackup, set: setZipBackup, current: runBackup, error: zipBackupError, setError: setZipBackupError },
+  ];
+  const testUrl = async (task: AppriseTaskNameType, url: string) => {
+    setTestNotificationMessage(null);
+    try {
+      const response: ApiResponseType<TestNotificationResponseType> = await testAppriseNotificationUrl(task, url);
+      setTestNotificationMessage({ message: response.data?.message || 'Test notification failed', success: !!response.data?.success });
+    } catch (error) {
+      const apiError = error as ApiError;
+      setTestNotificationMessage({ message: apiError.status && apiError.message ? apiError.message : 'An unexpected error occurred while testing notification.', success: false });
+    }
+    setRefresh(true);
+  };
   return (
-    <>
-      <title>TA | Scheduling Settings</title>
-      <div className="boxed-content">
-        <SettingsNavigation />
-        <Notifications pageName={'all'} />
-
-        <div className="title-bar">
-          <h1>Scheduler Setup</h1>
-          <div className="settings-group">
-            <p>
-              Schedule settings expect a cron like format, where the first value is minute, second
-              is hour and third is day of the week.
-            </p>
-            <p>Examples:</p>
-            <ul>
-              <li>
-                <span className="settings-current">0 15 *</span>: Run task every day at 15:00 in the
-                afternoon.
-              </li>
-              <li>
-                <span className="settings-current">30 8 */2</span>: Run task every second day of the
-                week (Sun, Tue, Thu, Sat) at 08:30 in the morning.
-              </li>
-              <li>
-                <span className="settings-current">auto</span>: Sensible default.
-              </li>
-            </ul>
-            <p>Note:</p>
-            <ul>
-              <li>
-                Avoid an unnecessary frequent schedule to not get blocked by YouTube. For that
-                reason, the scheduler doesn't support schedules that trigger more than once per
-                hour.
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="settings-group">
-          <h2>Rescan Subscriptions</h2>
-          <div className="settings-item">
-            <p>
-              Become a sponsor and join{' '}
-              <a href="https://members.tubearchivist.com/" target="_blank">
-                members.tubearchivist.com
-              </a>{' '}
-              to get access to <span className="settings-current">real time</span> notifications for
-              new videos uploaded by your favorite channels.
-            </p>
-            <p>
-              Current rescan schedule:{' '}
-              <span className="settings-current">
-                {!updateSubscribedSchedule && 'False'}
-                {updateSubscribedSchedule && (
-                  <>
-                    {updateSubscribedSchedule?.schedule}{' '}
-                    <Button
-                      label="Delete"
-                      data-schedule="update_subscribed"
-                      onClick={async () => {
-                        await deleteTaskSchedule('update_subscribed');
-
-                        setRefresh(true);
-                      }}
-                      className="danger-button"
-                    />
-                  </>
-                )}
-              </span>
-            </p>
-            <p>Periodically rescan your subscriptions:</p>
-
-            <input
-              type="text"
-              value={updateSubscribed}
-              onChange={e => {
-                setUpdateSubscribed(e.currentTarget.value);
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                try {
-                  await createTaskSchedule('update_subscribed', {
-                    schedule: updateSubscribed,
-                  });
-                  setUpdateSubscribedError('');
-                } catch (error) {
-                  const apiError = error as ApiError;
-                  if (apiError.status && apiError.message) {
-                    setUpdateSubscribedError(`Error ${apiError.status}: ${apiError.message}`);
-                  } else {
-                    setUpdateSubscribedError('An unexpected error occurred.');
-                  }
-                }
-                setUpdateSubscribed('');
-                setRefresh(true);
-              }}
-            />
-            {updateSubscribedError && <p className="danger-zone">{updateSubscribedError}</p>}
-          </div>
-        </div>
-        <div className="settings-group">
-          <h2>Start Download</h2>
-          <div className="settings-item">
-            <p>
-              Current Download schedule:{' '}
-              <span className="settings-current">
-                {!download_pending && 'False'}
-                {downloadPendingSchedule && (
-                  <>
-                    {downloadPendingSchedule?.schedule}{' '}
-                    <Button
-                      label="Delete"
-                      className="danger-button"
-                      onClick={async () => {
-                        await deleteTaskSchedule('download_pending');
-
-                        setRefresh(true);
-                      }}
-                    />
-                  </>
-                )}
-              </span>
-            </p>
-            <p>Automatic video download schedule:</p>
-
-            <input
-              type="text"
-              value={downloadPending}
-              onChange={e => {
-                setDownloadPending(e.currentTarget.value);
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                try {
-                  await createTaskSchedule('download_pending', {
-                    schedule: downloadPending,
-                  });
-                  setDownloadPendingError('');
-                } catch (error) {
-                  const apiError = error as ApiError;
-                  if (apiError.status && apiError.message) {
-                    setDownloadPendingError(`Error ${apiError.status}: ${apiError.message}`);
-                  } else {
-                    setDownloadPendingError('An unexpected error occurred.');
-                  }
-                }
-                setDownloadPending('');
-                setRefresh(true);
-              }}
-            />
-            {downloadPendingError && <p className="danger-zone">{downloadPendingError}</p>}
-          </div>
-        </div>
-
-        <div className="settings-group">
-          <h2>Refresh Metadata</h2>
-          <div className="settings-item">
-            <p>
-              Current Metadata refresh schedule:{' '}
-              <span className="settings-current">
-                {!checkReindexSchedule && 'False'}
-                {checkReindexSchedule && (
-                  <>
-                    {checkReindexSchedule?.schedule}{' '}
-                    <Button
-                      label="Delete"
-                      className="danger-button"
-                      onClick={async () => {
-                        await deleteTaskSchedule('check_reindex');
-
-                        setRefresh(true);
-                      }}
-                    />
-                  </>
-                )}
-              </span>
-            </p>
-            <p>Daily schedule to refresh metadata from YouTube:</p>
-
-            <input
-              type="text"
-              value={checkReindex}
-              onChange={e => {
-                setCheckReindex(e.currentTarget.value);
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                try {
-                  await createTaskSchedule('check_reindex', {
-                    schedule: checkReindex,
-                  });
-                  setCheckReindexError('');
-                } catch (error) {
-                  const apiError = error as ApiError;
-                  if (apiError.status && apiError.message) {
-                    setCheckReindexError(`Error ${apiError.status}: ${apiError.message}`);
-                  } else {
-                    setCheckReindexError('An unexpected error occurred.');
-                  }
-                }
-                setCheckReindex('');
-                setRefresh(true);
-              }}
-            />
-            {checkReindexError && <p className="danger-zone">{checkReindexError}</p>}
-          </div>
-          <div className="settings-item">
-            <p>
-              Current refresh for metadata older than x days:{' '}
-              <span className="settings-current">{checkReindexSchedule?.config?.days}</span>
-            </p>
-            <p>Refresh older than x days, recommended 90:</p>
-
-            <input
-              type="number"
-              value={checkReindexDays}
-              onChange={e => {
-                setCheckReindexDays(Number(e.currentTarget.value));
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                await createTaskSchedule('check_reindex', {
-                  config: {
-                    days: checkReindexDays,
-                  },
-                });
-
-                setCheckReindexDays(undefined);
-
-                setRefresh(true);
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="settings-group">
-          <h2>Thumbnail Check</h2>
-          <div className="settings-item">
-            <p>
-              Current thumbnail check schedule:{' '}
-              <span className="settings-current">
-                {!thumbnailCheckSchedule && 'False'}
-                {thumbnailCheckSchedule && (
-                  <>
-                    {thumbnailCheckSchedule?.schedule}{' '}
-                    <Button
-                      label="Delete"
-                      className="danger-button"
-                      onClick={async () => {
-                        await deleteTaskSchedule('thumbnail_check');
-
-                        setRefresh(true);
-                      }}
-                    />
-                  </>
-                )}
-              </span>
-            </p>
-            <p>Periodically check and cleanup thumbnails:</p>
-
-            <input
-              type="text"
-              value={thumbnailCheck}
-              onChange={e => {
-                setThumbnailCheck(e.currentTarget.value);
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                try {
-                  await createTaskSchedule('thumbnail_check', {
-                    schedule: thumbnailCheck,
-                  });
-                  setThumnailCheckError('');
-                } catch (error) {
-                  const apiError = error as ApiError;
-                  if (apiError.status && apiError.message) {
-                    setThumnailCheckError(`Error ${apiError.status}: ${apiError.message}`);
-                  } else {
-                    setThumnailCheckError('An unexpected error occurred.');
-                  }
-                }
-                setThumbnailCheck('');
-                setRefresh(true);
-              }}
-            />
-            {thumnailCheckError && <p className="danger-zone">{thumnailCheckError}</p>}
-          </div>
-        </div>
-        <div className="settings-group">
-          <h2>ZIP file index backup</h2>
-          <div className="settings-item">
-            <p>
-              <i>
-                Zip file backups are very slow for large archives and consistency is not guaranteed,
-                use snapshots instead. Make sure no other tasks are running when creating a Zip file
-                backup.
-              </i>
-            </p>
-            <p>
-              Current index backup schedule:{' '}
-              <span className="settings-current">
-                {!runBackup && 'False'}
-                {runBackup && (
-                  <>
-                    {runBackup.schedule}{' '}
-                    <Button
-                      label="Delete"
-                      className="danger-button"
-                      onClick={async () => {
-                        await deleteTaskSchedule('run_backup');
-
-                        setRefresh(true);
-                      }}
-                    />
-                  </>
-                )}
-              </span>
-            </p>
-            <p>Automatically backup metadata to a zip file:</p>
-
-            <input
-              type="text"
-              value={zipBackup}
-              onChange={e => {
-                setZipBackup(e.currentTarget.value);
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                try {
-                  await createTaskSchedule('run_backup', {
-                    schedule: zipBackup,
-                  });
-                  setZipBackupError('');
-                } catch (error) {
-                  const apiError = error as ApiError;
-                  if (apiError.status && apiError.message) {
-                    setZipBackupError(`Error ${apiError.status}: ${apiError.message}`);
-                  } else {
-                    setZipBackupError('An unexpected error occurred.');
-                  }
-                }
-                setZipBackup('');
-                setRefresh(true);
-              }}
-            />
-            {zipBackupError && <p className="danger-zone">{zipBackupError}</p>}
-          </div>
-          <div className="settings-item">
-            <p>
-              Current backup files to keep:{' '}
-              <span className="settings-current">{runBackup?.config?.rotate}</span>
-            </p>
-            <p>Max auto backups to keep:</p>
-
-            <input
-              type="number"
-              value={zipBackupDays?.toString()}
-              onChange={e => {
-                setZipBackupDays(Number(e.currentTarget.value));
-              }}
-            />
-            <Button
-              label="Save"
-              onClick={async () => {
-                await createTaskSchedule('run_backup', {
-                  config: {
-                    rotate: zipBackupDays,
-                  },
-                });
-
-                setZipBackupDays(undefined);
-
-                setRefresh(true);
-              }}
-            />
-          </div>
-        </div>
-        <div className="settings-group">
-          <h2>Add Notification URL</h2>
-          <div className="settings-item">
-            {!appriseNotificationData && <p>No notifications stored</p>}
-            {appriseNotificationData && (
-              <>
-                <div className="description-text">
-                  {Object.entries(appriseNotificationData)?.map(([key, { urls, title }]) => {
-                    return (
-                      <Fragment key={key}>
-                        <h3>{title}</h3>
-
-                        {urls.map((url: string) => {
-                          return (
-                            <p key={`${key}_${url}`}>
-                              <span>{url} </span>
-                              <Button
-                                type="button"
-                                className="danger-button"
-                                label="Delete"
-                                onClick={async () => {
-                                  await deleteAppriseNotificationUrl(
-                                    key as AppriseTaskNameType,
-                                    url,
-                                  );
-
-                                  setRefresh(true);
-                                }}
-                              />
-                            </p>
-                          );
-                        })}
-                      </Fragment>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="settings-item">
-            <div>
-              <p>
-                <i>
-                  Send notification on completed tasks with the help of the{' '}
-                  <a href="https://github.com/caronc/apprise" target="_blank">
-                    Apprise
-                  </a>{' '}
-                  library.
-                </i>
-              </p>
-
-              <select
-                value={notificationTask}
-                onChange={e => {
-                  setNotificationTask(e.currentTarget.value);
-                }}
-              >
-                <option value="">-- select task --</option>
-                <option value="update_subscribed">Rescan your Subscriptions</option>
-                <option value="extract_download">Add to download queue</option>
-                <option value="download_pending">Downloading</option>
-                <option value="check_reindex">Reindex Documents</option>
-              </select>
-
-              <input
-                type="text"
-                placeholder="Apprise notification URL"
-                value={notificationUrl}
-                onChange={e => {
-                  setNotificationUrl(e.currentTarget.value);
-                }}
-              />
-
-              <div className="button-box">
-                <Button
-                  label="Save"
-                  disabled={!notificationUrl || !notificationTask}
-                  onClick={async () => {
-                    await createAppriseNotificationUrl(
-                      notificationTask as AppriseTaskNameType,
-                      notificationUrl || '',
-                    );
-
-                    setRefresh(true);
-                  }}
-                />
-
-                <Button
-                  label="Test"
-                  disabled={!notificationUrl || !notificationTask}
-                  onClick={async () => {
-                    setTestNotificationMessage(null);
-                    try {
-                      const response: ApiResponseType<TestNotificationResponseType> =
-                        await testAppriseNotificationUrl(
-                          notificationTask as AppriseTaskNameType,
-                          notificationUrl || '',
-                        );
-                      if (response.data?.success) {
-                        setTestNotificationMessage({
-                          message: response.data.message,
-                          success: true,
-                        });
-                      } else {
-                        setTestNotificationMessage({
-                          message: response.data?.message || 'Test notification failed',
-                          success: true,
-                        });
-                      }
-                    } catch (error) {
-                      const apiError = error as ApiError;
-                      if (apiError.status && apiError.message) {
-                        setTestNotificationMessage({ message: apiError.message, success: false });
-                      } else {
-                        setTestNotificationMessage({
-                          message: 'An unexpected error occurred while testing notification.',
-                          success: false,
-                        });
-                      }
-                    }
-                    setRefresh(true);
-                  }}
-                />
-              </div>
-              {testNotificationMessage && (
-                <div
-                  className={!testNotificationMessage.success ? 'danger-zone' : ''}
-                  style={{ margin: '10px 5px' }}
-                >
-                  <p>{testNotificationMessage.message}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <PaginationDummy />
-      </div>
-    </>
+    <div className="page settings-page">
+      <title>TA | Scheduling Settings</title><h1>Scheduler setup</h1><SettingsNavigation /><Notifications pageName="all" />
+      {userConfig.show_help_text && <div className="notice"><Info size={18} /><div>Schedules use a cron-like format: minute, hour, day of week. Examples: <code>0 15 *</code> runs daily at 15:00; <code>30 8 */2</code> runs every second day at 08:30; <code>auto</code> chooses a sensible default. Schedules cannot run more than once per hour to avoid YouTube blocking. <a href="https://docs.tubearchivist.com/settings/scheduling/" target="_blank" rel="noreferrer">Scheduling documentation</a>. <a href="https://members.tubearchivist.com/" target="_blank" rel="noreferrer">Become a sponsor</a> for real-time subscription notifications.</div></div>}
+      <section className="settings-section"><header><h2>Scheduled tasks</h2></header><div className="settings-section-body">
+        {tasks.map(task => <div className="setting-row" key={task.name}><div className="setting-label"><label htmlFor={`schedule-${task.name}`}>{task.label}</label>{userConfig.show_help_text && <small>{task.help}{task.name === 'run_backup' && ' ZIP backups are slow for large archives and consistency is not guaranteed. Use snapshots instead and ensure no other tasks are running.'}</small>}</div><div className="setting-control">
+          <input id={`schedule-${task.name}`} type="text" value={task.value ?? ''} onChange={event => task.set(event.currentTarget.value)} />
+          <button className="btn-primary" onClick={async () => { try { await createTaskSchedule(task.name, { schedule: task.value }); task.setError(''); } catch (error) { const apiError = error as ApiError; task.setError(apiError.status && apiError.message ? `Error ${apiError.status}: ${apiError.message}` : 'An unexpected error occurred.'); } task.set(''); setRefresh(true); }}>Save</button>
+          {task.current && (confirmDelete === task.name ? <span>Confirm delete? <button className="btn-danger" onClick={async () => { await deleteTaskSchedule(task.name); setConfirmDelete(null); setRefresh(true); }}>Delete</button> <button className="btn-ghost" onClick={() => setConfirmDelete(null)}>Cancel</button></span> : <button className="btn-danger" onClick={() => setConfirmDelete(task.name)}>Delete</button>)}
+          <span className="setting-current">Current: <b>{task.current?.schedule || 'False'}</b></span>{task.error && <p className="danger-zone" role="alert">{task.error}</p>}
+        </div></div>)}
+        <div className="setting-row"><div className="setting-label"><label htmlFor="reindex-days">Refresh metadata older than</label>{userConfig.show_help_text && <small>Days; 90 is recommended.</small>}</div><div className="setting-control"><input id="reindex-days" type="number" value={checkReindexDays ?? ''} onChange={e => setCheckReindexDays(Number(e.currentTarget.value))} /><button onClick={async () => { await createTaskSchedule('check_reindex', { config: { days: checkReindexDays } }); setCheckReindexDays(undefined); setRefresh(true); }}>Save</button><span className="setting-current">Current: <b>{checkReindexSchedule?.config?.days}</b></span></div></div>
+        <div className="setting-row"><div className="setting-label"><label htmlFor="backup-rotate">Backup files to keep</label>{userConfig.show_help_text && <small>Maximum number of automatic backups.</small>}</div><div className="setting-control"><input id="backup-rotate" type="number" value={zipBackupDays ?? ''} onChange={e => setZipBackupDays(Number(e.currentTarget.value))} /><button onClick={async () => { await createTaskSchedule('run_backup', { config: { rotate: zipBackupDays } }); setZipBackupDays(undefined); setRefresh(true); }}>Save</button><span className="setting-current">Current: <b>{runBackup?.config?.rotate}</b></span></div></div>
+      </div></section>
+      <section className="settings-section"><header><h2>Task notifications</h2>{userConfig.show_help_text && <p>Send notifications on completed tasks using <a href="https://github.com/caronc/apprise" target="_blank" rel="noreferrer">Apprise</a>.</p>}</header><div className="settings-section-body">
+        {!appriseNotificationData && <p>No notifications stored</p>}
+        {appriseNotificationData && Object.entries(appriseNotificationData).map(([key, { urls, title }]) => <div className="setting-row" key={key}><div className="setting-label"><strong>{title}</strong></div><div className="setting-control settings-control-stack">{urls.length === 0 ? <span className="muted">No URLs</span> : urls.map(url => <div className="notification-url" key={url}><span>{url}</span><button onClick={() => testUrl(key as AppriseTaskNameType, url)}>Test</button>{confirmDelete === `${key}:${url}` ? <>Confirm delete? <button className="btn-danger" onClick={async () => { await deleteAppriseNotificationUrl(key as AppriseTaskNameType, url); setConfirmDelete(null); setRefresh(true); }}>Delete</button><button className="btn-ghost" onClick={() => setConfirmDelete(null)}>Cancel</button></> : <button className="btn-danger" onClick={() => setConfirmDelete(`${key}:${url}`)}>Delete</button>}</div>)}</div></div>)}
+        <div className="setting-row"><div className="setting-label"><strong>Add notification URL</strong></div><div className="setting-control"><select aria-label="Notification task" value={notificationTask} onChange={e => setNotificationTask(e.currentTarget.value)}><option value="">-- select task --</option><option value="update_subscribed">Rescan your Subscriptions</option><option value="extract_download">Add to download queue</option><option value="download_pending">Downloading</option><option value="check_reindex">Reindex Documents</option></select><input aria-label="Apprise notification URL" type="text" placeholder="Apprise notification URL" value={notificationUrl ?? ''} onChange={e => setNotificationUrl(e.currentTarget.value)} /><button className="btn-primary" disabled={!notificationUrl || !notificationTask} onClick={async () => { await createAppriseNotificationUrl(notificationTask as AppriseTaskNameType, notificationUrl || ''); setRefresh(true); }}>Save</button><button disabled={!notificationUrl || !notificationTask} onClick={() => testUrl(notificationTask as AppriseTaskNameType, notificationUrl || '')}>Test</button></div></div>
+        {testNotificationMessage && <p role="status" className={!testNotificationMessage.success ? 'danger-zone' : ''}>{testNotificationMessage.message}</p>}
+      </div></section>
+    </div>
   );
 };
 

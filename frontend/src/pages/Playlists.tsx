@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 
-import iconAdd from '/img/icon-add.svg';
-import iconGridView from '/img/icon-gridview.svg';
-import iconListView from '/img/icon-listview.svg';
-import iconFilter from '/img/icon-filter.svg';
+import { LayoutGrid, List } from 'lucide-react';
 
 import { OutletContextType } from './Base';
 import loadPlaylistList, { PlaylistsResponseType } from '../api/loader/loadPlaylistList';
@@ -13,7 +10,6 @@ import PlaylistList from '../components/PlaylistList';
 import updateBulkPlaylistSubscriptions from '../api/actions/updateBulkPlaylistSubscriptions';
 import createCustomPlaylist from '../api/actions/createCustomPlaylist';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
-import Button from '../components/Button';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import Notifications from '../components/Notifications';
@@ -26,10 +22,9 @@ const Playlists = () => {
   const { currentPage, setCurrentPage } = useOutletContext() as OutletContextType;
   const isAdmin = useIsAdmin();
 
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [panel, setPanel] = useState<'subscribe' | 'create' | null>(null);
   const [refresh, setRefresh] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
-  const [showFilterItems, setShowFilterItems] = useState(false);
   const [playlistsToAddText, setPlaylistsToAddText] = useState('');
   const [customPlaylistsToAddText, setCustomPlaylistsToAddText] = useState('');
 
@@ -67,150 +62,137 @@ const Playlists = () => {
   };
 
   return (
-    <>
+    <div className="page">
       <title>TA | Playlists</title>
       <ScrollToTopOnNavigate />
-      <div className="boxed-content">
-        <div className="title-split">
-          <div className="title-bar">
-            <h1>Playlists</h1>
-          </div>
-          {isAdmin && (
-            <div className="title-split-form">
-              <img
-                onClick={() => {
-                  setShowAddForm(!showAddForm);
-                }}
-                src={iconAdd}
-                alt="add-icon"
-                title="Subscribe to Playlists"
-              />
-              {showAddForm && (
-                <div className="show-form">
-                  <div>
-                    <label>Subscribe to playlists:</label>
-                    <textarea
-                      value={playlistsToAddText}
-                      onChange={event => {
-                        setPlaylistsToAddText(event.target.value);
-                      }}
-                      rows={3}
-                      cols={40}
-                      placeholder="Input playlist IDs or URLs"
-                    />
-
-                    <Button
-                      label="Subscribe"
-                      type="submit"
-                      onClick={async () => {
-                        if (playlistsToAddText.trim()) {
-                          await updateBulkPlaylistSubscriptions(playlistsToAddText, true);
-                          setShowNotification(true);
-                          setShowAddForm(false);
-                        }
-                      }}
-                    />
-                  </div>
-                  <br />
-                  <div>
-                    <label>Or create custom playlist:</label>
-                    <textarea
-                      rows={1}
-                      cols={40}
-                      placeholder="Input playlist name"
-                      value={customPlaylistsToAddText}
-                      onChange={event => {
-                        setCustomPlaylistsToAddText(event.target.value);
-                      }}
-                    />
-
-                    <Button
-                      label="Create"
-                      type="submit"
-                      onClick={async () => {
-                        if (customPlaylistsToAddText.trim()) {
-                          await createCustomPlaylist(customPlaylistsToAddText);
-                          setRefresh(true);
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
+      <div className="page-head">
+        <h1>
+          Playlists{' '}
+          {pagination?.total_hits != null && (
+            <span className="collection-total">{pagination.total_hits}</span>
           )}
-        </div>
-
-        <Notifications
-          pageName="all"
-          update={showNotification}
-          setShouldRefresh={isDone => {
-            if (!isDone) {
-              setRefresh(true);
+        </h1>
+        {isAdmin && (
+          <div className="collection-actions">
+            <button
+              onClick={() => setPanel(panel === 'create' ? null : 'create')}
+              aria-expanded={panel === 'create'}
+            >
+              Create playlist
+            </button>
+            <button
+              className="btn-primary"
+              onClick={() => setPanel(panel === 'subscribe' ? null : 'subscribe')}
+              aria-expanded={panel === 'subscribe'}
+            >
+              Subscribe
+            </button>
+          </div>
+        )}
+      </div>
+      {isAdmin && panel === 'subscribe' && (
+        <form
+          className="collection-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            if (playlistsToAddText.trim()) {
+              await updateBulkPlaylistSubscriptions(playlistsToAddText, true);
+              setShowNotification(true);
+              setPanel(null);
+              setPlaylistsToAddText('');
             }
           }}
-        />
-
-        <div className="view-controls">
-          <div className="view-icons">
-            {showFilterItems && (
-              <div>
-                <span>Filter:</span>
-                <select
-                  value={
-                    userConfig.show_subed_only_playlists === null
-                      ? ''
-                      : userConfig.show_subed_only_playlists.toString()
-                  }
-                  onChange={event => {
-                    handleUserConfigUpdate({
-                      show_subed_only_playlists:
-                        event.target.value === '' ? null : event.target.value === 'true',
-                    });
-                    setRefresh(true);
-                  }}
-                >
-                  <option value="">All subscribe state</option>
-                  <option value="true">Subscribed only</option>
-                  <option value="false">Unsubscribed only</option>
-                </select>
-              </div>
-            )}
-            <img
-              src={iconFilter}
-              alt="icon filter"
-              onClick={() => setShowFilterItems(!showFilterItems)}
-            />
-            <img
-              src={iconGridView}
+        >
+          <label htmlFor="playlist-subscribe">Subscribe to playlists</label>
+          <textarea
+            id="playlist-subscribe"
+            rows={3}
+            value={playlistsToAddText}
+            onChange={e => setPlaylistsToAddText(e.target.value)}
+            placeholder="Playlist IDs or URLs"
+          />
+          <button className="btn-primary">Subscribe</button>
+        </form>
+      )}
+      {isAdmin && panel === 'create' && (
+        <form
+          className="collection-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            if (customPlaylistsToAddText.trim()) {
+              await createCustomPlaylist(customPlaylistsToAddText);
+              setRefresh(true);
+              setPanel(null);
+              setCustomPlaylistsToAddText('');
+            }
+          }}
+        >
+          <label htmlFor="playlist-create">Playlist name</label>
+          <input
+            id="playlist-create"
+            value={customPlaylistsToAddText}
+            onChange={e => setCustomPlaylistsToAddText(e.target.value)}
+          />
+          <button className="btn-primary">Create</button>
+        </form>
+      )}
+      <Notifications
+        pageName="all"
+        update={showNotification}
+        setShouldRefresh={isDone => {
+          if (!isDone) setRefresh(true);
+        }}
+      />
+      <div className="collection-controls">
+        <div className="collection-chips">
+          {(
+            [
+              ['All', null],
+              ['Subscribed', true],
+              ['Not subscribed', false],
+            ] as const
+          ).map(([label, value]) => (
+            <button
+              key={label}
+              className="chip"
+              aria-pressed={showSubedOnly === value}
               onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_playlist: ViewStylesEnum.Grid as ViewStylesType,
-                });
+                handleUserConfigUpdate({ show_subed_only_playlists: value });
+                setRefresh(true);
               }}
-              alt="grid view"
-            />
-            <img
-              src={iconListView}
-              onClick={() => {
-                handleUserConfigUpdate({
-                  view_style_playlist: ViewStylesEnum.List as ViewStylesType,
-                });
-              }}
-              alt="list view"
-            />
-          </div>
+            >
+              {label}
+            </button>
+          ))}
         </div>
-
-        <div className={`playlist-list ${viewStyle}`}>
-          <PlaylistList playlistList={playlistList} setRefresh={setRefresh} />
+        <div>
+          <button
+            className="icon-btn"
+            aria-label="Grid view"
+            aria-pressed={viewStyle === ViewStylesEnum.Grid}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_playlist: ViewStylesEnum.Grid as ViewStylesType })
+            }
+          >
+            <LayoutGrid size={19} />
+          </button>
+          <button
+            className="icon-btn"
+            aria-label="List view"
+            aria-pressed={viewStyle === ViewStylesEnum.List}
+            onClick={() =>
+              handleUserConfigUpdate({ view_style_playlist: ViewStylesEnum.List as ViewStylesType })
+            }
+          >
+            <List size={19} />
+          </button>
         </div>
       </div>
-
-      <div className="boxed-content">
-        {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+      <div className={`collection-grid ${viewStyle}`}>
+        <PlaylistList playlistList={playlistList} setRefresh={setRefresh} />
       </div>
-    </>
+      {pagination && <Pagination pagination={pagination} setPage={setCurrentPage} />}
+    </div>
   );
 };
 
