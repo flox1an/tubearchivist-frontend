@@ -5,45 +5,42 @@ does not replace the backend, Redis, Elasticsearch, or their storage. The browse
 uses the frontend origin for API and media requests; the frontend server proxies
 those requests to the backend.
 
-## Bestehende Tube-Archivist-Installation umstellen
+## Migrate an existing Tube Archivist installation
 
-Voraussetzung ist eine bereits funktionierende Tube-Archivist-Installation mit
-Docker Compose. Dieses Repository enthält **kein Backend**: Tube Archivist,
-Redis, Elasticsearch, deren Konfiguration und alle Volumes bleiben erhalten.
-Das Beispiel verwendet den bisherigen öffentlichen Port `8000`; falls Ihre
-Installation einen anderen Port verwendet, ersetzen Sie `8000` auf der
-**linken** Seite der Portzuordnung durch diesen Port.
+You need a working Tube Archivist installation managed with Docker Compose.
+This repository contains **no backend**: Tube Archivist, Redis, Elasticsearch,
+their configuration, and all volumes remain in place. The example uses the
+existing public port `8000`; if your installation uses a different port,
+replace `8000` on the **left** side of the port mapping with that port.
 
-### 1. Image auf dem Docker-Host bereitstellen
+### 1. Pull the frontend image on the Docker host
 
-Klonen Sie dieses Repository auf den Rechner, auf dem Docker läuft, und bauen
-Sie das Image im Repository-Stammverzeichnis:
+The GitHub Actions workflow publishes
+`ghcr.io/flox1an/tubearchivist-frontend:latest`. The repository and package
+are private, so authenticate on the Docker host with a GitHub personal access
+token (classic) that has `read:packages` access:
 
 ```sh
-git clone https://github.com/flox1an/tubearchivist-frontend.git
-cd tubearchivist-frontend
-docker build -t tubearchivist-frontend:local frontend
+echo "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
+docker pull ghcr.io/flox1an/tubearchivist-frontend:latest
 ```
 
-Das Repository ist privat; der Clone erfordert GitHub-Zugriff. Alternativ können
-Sie ein selbst veröffentlichtes Image aus Ihrer Registry auf dem Docker-Host
-pull-en und dessen vollständigen Namen mit Tag unten bei `image` eintragen.
-Ein fertiges öffentliches Image wird nicht vorausgesetzt.
+The GitHub account must have access to the package. Alternatively, build the
+image locally as described below and use its tag in the Compose file.
 
-### 2. Bestehende Compose-Datei ändern
+### 2. Modify the existing Compose file
 
-Sichern Sie zuerst Ihre bestehende Compose-Datei und die üblichen
-Tube-Archivist-Daten. Öffnen Sie dann die Compose-Datei der **bestehenden**
-Installation. Entfernen Sie ausschließlich die öffentliche `ports`-Zuordnung
-des Dienstes `tubearchivist`; fügen Sie den Dienst `frontend` hinzu:
+First, back up your existing Compose file and Tube Archivist data. Then open
+the Compose file for your **existing** installation. Remove only the public
+`ports` mapping from the `tubearchivist` service and add the `frontend` service:
 
 ```yaml
 services:
   frontend:
-    image: tubearchivist-frontend:local
+    image: ghcr.io/flox1an/tubearchivist-frontend:latest
     restart: unless-stopped
     ports:
-      - "8000:80" # bisheriger Host-Port : Port im Frontend-Container
+      - "8000:80" # existing host port : frontend container port
     environment:
       TA_BACKEND: http://tubearchivist:8000
     depends_on:
@@ -51,115 +48,105 @@ services:
 
   tubearchivist:
     image: bbilly1/tubearchivist
-    # Vorher: ports: ["8000:8000"]  <-- diese Zuordnung entfernen.
-    # Alle bisherigen environment-, volumes-, healthcheck-, networks- und
-    # depends_on-Einträge des Backends unverändert hier stehen lassen.
+    # Before: ports: ["8000:8000"]  <-- remove this mapping.
+    # Keep all existing backend environment, volumes, healthcheck, networks,
+    # and depends_on entries unchanged.
 
-  # archivist-redis und archivist-es sowie alle volumes- und networks-
-  # Definitionen Ihrer Installation ebenfalls unverändert beibehalten.
+  # Also keep archivist-redis, archivist-es, and all volumes and networks
+  # definitions from your existing installation unchanged.
 ```
 
-Dies ist ein **Ausschnitt**, keine vollständige Compose-Datei: Ersetzen Sie
-nicht die vorhandenen Backend-Einstellungen oder Volumes durch dieses Beispiel.
-`tubearchivist` in `TA_BACKEND` ist der Compose-Dienstname, nicht die
-Browser-Adresse. Haben Sie den Dienst umbenannt oder `TA_PORT` im Backend
-geändert, passen Sie Hostname bzw. internen Port an. `localhost` bezeichnet im
-Frontend-Container diesen Container selbst, nicht das Backend.
+This is an **excerpt**, not a complete Compose file: do not replace the
+existing backend settings or volumes with this example. `tubearchivist` in
+`TA_BACKEND` is the Compose service name, not the browser address. If you have
+renamed the service or changed the backend's `TA_PORT`, adjust the hostname or
+internal port accordingly. Inside the frontend container, `localhost` refers
+to that container, not the backend.
 
-Ohne eigene `networks`-Einträge verbindet Compose beide Dienste automatisch mit
-dem Standardnetz. Verwendet Ihre Installation benannte Netze, muss `frontend`
-mindestens einem Netz beitreten, in dem `tubearchivist` erreichbar ist. Redis
-und Elasticsearch müssen nicht vom Frontend erreichbar sein. Veröffentlichen
-Sie keinen zweiten Backend-Port; vorhandene weitere Portfreigaben und eigene
-Sicherheitsanforderungen bleiben Ihre Entscheidung.
+Without explicit `networks` entries, Compose connects both services to the
+default network. If your installation uses named networks, `frontend` must join
+at least one network where `tubearchivist` is reachable. The frontend does not
+need access to Redis or Elasticsearch. Do not publish a second backend port;
+existing additional port mappings and security requirements remain your choice.
 
-Die Browser-Adresse einschließlich Port bleibt gleich. Lassen Sie daher auch
-`TA_HOST` im Backend unverändert. Wenn Sie stattdessen eine **andere**
-Browser-Adresse einführen, muss diese in `TA_HOST` für Host- und CSRF-Prüfungen
-eingetragen sein. Bei vorgeschaltetem TLS-Proxy dessen bestehende
-Portweiterleitung beibehalten und auf den Frontend-Container richten.
+The browser address and port stay the same, so leave `TA_HOST` in the backend
+unchanged. If you use a **different** browser address instead, add it to
+`TA_HOST` for host and CSRF checks. If a TLS proxy is already in front of the
+installation, keep its existing port forwarding and point it to the frontend
+container.
 
-### 3. Umstellung starten und prüfen
+### 3. Start and verify the migration
 
-Im Verzeichnis der bestehenden Compose-Datei:
+From the directory containing the existing Compose file:
 
 ```sh
-docker compose config                 # Konfiguration vorab prüfen
-docker compose stop tubearchivist      # gibt den bisherigen Host-Port frei
+docker compose config                 # validate the configuration first
+docker compose stop tubearchivist      # release the existing host port
 docker compose up -d --no-deps tubearchivist
 docker compose up -d --no-deps frontend
 docker compose logs --tail=100 frontend
 ```
 
-Während der Umstellung ist die Oberfläche kurz nicht erreichbar. Redis und
-Elasticsearch müssen bereits laufen. Rufen Sie anschließend **dieselbe
-Adresse und denselben Port wie bisher** auf. Melden Sie sich mit dem
-bestehenden Konto an und prüfen Sie Suche, Downloads, Einstellungen und
-Videowiedergabe inklusive Vor-/Zurückspulen. Der Proxy leitet `/api/`,
-`/media/`, `/admin/` und `/static/` an das Backend weiter; alle anderen
-Pfade gehören zur neuen Oberfläche.
+The interface will be briefly unavailable during the migration. Redis and
+Elasticsearch must already be running. Then open the **same address and port as
+before**. Sign in with your existing account and check search, downloads,
+settings, and video playback, including seeking. The proxy forwards `/api/`,
+`/media/`, `/admin/`, and `/static/` to the backend; all other paths belong to
+the new interface.
 
-Bei Problemen: `docker compose logs frontend tubearchivist` prüfen; sicherstellen,
-dass der bisherige Port frei ist, beide Dienste im selben Netz liegen,
-`TA_BACKEND` aus dem Container erreichbar ist und `TA_HOST` zur Browser-Adresse
-passt. Das Beispiel beendet TLS nicht selbst.
+If something goes wrong, check `docker compose logs frontend tubearchivist`.
+Make sure the existing port is free, both services share a network,
+`TA_BACKEND` is reachable from the container, and `TA_HOST` matches the browser
+address. The example does not terminate TLS itself.
 
-### Rückgängig machen
+### Roll back
 
-`docker compose stop frontend` ausführen, anschließend
-`docker compose rm -f frontend`. In der Compose-Datei den Dienst `frontend`
-entfernen und die ursprüngliche `ports`-Zuordnung bei `tubearchivist` wieder
-eintragen. Mit `docker compose up -d --no-deps tubearchivist` das Backend neu
-erstellen. Keine Volumes löschen.
+Run `docker compose stop frontend`, followed by `docker compose rm -f frontend`.
+Remove the `frontend` service from the Compose file and restore the original
+`ports` mapping on `tubearchivist`. Run
+`docker compose up -d --no-deps tubearchivist` to recreate the backend. Do not
+delete any volumes.
 
-### Separates Compose-Projekt
+### Separate Compose project
 
-Das Beispiel [`compose.yml`](compose.yml) ist für einen separat gestarteten
-Frontend-Dienst gedacht. Setzen Sie `TA_BACKEND` auf eine aus dem Container
-erreichbare Backend-Adresse und `FRONTEND_PORT` auf den gewünschten Host-Port.
-Um einen Docker-Dienstnamen zu verwenden, ergänzen Sie dort ein `external`-Netz
-mit dem tatsächlichen Namen des Backend-Netzes und verbinden `frontend` damit.
-Auch hier muss der bisherige Backend-Port vor der Bindung durch das Frontend
-freigegeben werden. Ein Host-Port für das Backend ist nicht nötig.
+The example [`compose.yml`](compose.yml) is intended for a separately started
+frontend service. Set `TA_BACKEND` to a backend address reachable from the
+container and `FRONTEND_PORT` to the desired host port. To use a Docker service
+name, add an `external` network using the actual backend network name and
+connect `frontend` to it. The existing backend port must also be released
+before the frontend can bind to it. The backend does not need a host port.
 
-| Variable | Standard | Bedeutung |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `TA_BACKEND` | im Beispiel erforderlich | Backend-HTTP-Origin aus Sicht des Frontend-Containers |
-| `FRONTEND_PORT` | `8080` | Host-Port für Container-Port 80 im separaten Beispiel |
-| `FRONTEND_IMAGE` | `tubearchivist-frontend:local` | Image-Name des separaten Beispiels |
+| `TA_BACKEND` | Required by the example | Backend HTTP origin from the frontend container's perspective |
+| `FRONTEND_PORT` | `8080` | Host port for container port 80 in the separate example |
+| `FRONTEND_IMAGE` | `ghcr.io/flox1an/tubearchivist-frontend:latest` | Image name for the separate example |
 
 ## Build and publish an image
 
-From `frontend/`, build the standalone image (Docker uses this directory as its
-build context):
+GitHub Actions builds and publishes the image for `linux/amd64` and
+`linux/arm64` on each push to `develop` and on manual workflow dispatch.
+Each build receives `latest` and `sha-<full-commit-sha>` tags. The workflow
+uses `GITHUB_TOKEN` with package write permission; private package pulls require
+authentication. Make the corresponding source code available to image
+recipients under GPLv3.
+
+To build locally instead, run from the repository root:
 
 ```sh
-docker build -t tubearchivist-frontend:local .
+docker build -t tubearchivist-frontend:local frontend
 ```
 
-To publish to GitHub Container Registry, create a GitHub personal access token
-with `write:packages` (and `read:packages` to pull a private image), then:
-
-```sh
-echo "$GHCR_TOKEN" | docker login ghcr.io -u flox1an --password-stdin
-docker tag tubearchivist-frontend:local ghcr.io/flox1an/tubearchivist-frontend:latest
-docker push ghcr.io/flox1an/tubearchivist-frontend:latest
-```
-
-Private packages require authentication when pulling on the deployment host.
-Make the corresponding source code available to image recipients under GPLv3.
-
-No published frontend image or automatic publication is assumed. To deploy a
-published image instead of building locally, set `FRONTEND_IMAGE` to its tag,
-then run `docker compose -f compose.yml pull` followed by
-`docker compose -f compose.yml up -d --no-build`.
+Use that local tag in the Compose file or set
+`FRONTEND_IMAGE=tubearchivist-frontend:local` for the separate example.
 
 ## Updates
 
 Read release notes and check compatibility with your backend before updating.
-For a source build, update your checkout, then run
-`docker compose -f compose.yml up -d --build` with the same configuration. For a published image, select the
-desired tag and pull and recreate as above. Backend upgrades and backups remain
+For a published image, select the desired tag, then run
+`docker compose pull frontend` and `docker compose up -d --no-deps frontend`
+from the directory containing your Compose file. For a local image, rebuild it
+first and recreate the frontend service. Backend upgrades and backups remain
 separate; this frontend container holds no backend data.
 
 ## License and history

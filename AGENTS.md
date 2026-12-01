@@ -2,7 +2,8 @@
 
 This repository is a standalone frontend for an existing
 [Tube Archivist](https://github.com/tubearchivist/tubearchivist) installation.
-It retains the upstream Git history; `upstream` points to the original project.
+The repository retains the original project's Git history; `origin` is this
+frontend's repository.
 The backend, Redis, Elasticsearch, and their data remain in the existing
 installation, not this repository.
 
