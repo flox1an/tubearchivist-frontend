@@ -158,8 +158,8 @@ const Download = () => {
     const params = new URLSearchParams(searchParams);
     if (value === null) params.delete(key);
     else params.set(key, value);
+    params.delete('page');
     setSearchParams(params);
-    setCurrentPage(1);
   };
 
   return (
