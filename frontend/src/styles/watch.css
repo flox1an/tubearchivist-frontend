@@ -12,26 +12,38 @@
 .watch-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
-  grid-template-areas: 'player rail' 'info rail';
   gap: 20px 24px;
   align-items: start;
   max-width: 1800px;
   margin: auto;
 }
-.watch-player {
-  grid-area: player;
+.watch-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
-.watch-info {
-  grid-area: info;
-  min-width: 0;
-}
+.watch-player,
+.watch-info,
 .watch-rail {
-  grid-area: rail;
   min-width: 0;
 }
-.watch-page.is-theater .watch-layout {
-  grid-template-areas: 'player player' 'info rail';
+@media (min-width: 1101px) {
+  .watch-page.is-theater .watch-main {
+    display: contents;
+  }
+  .watch-page.is-theater .watch-layout {
+    grid-template-areas: 'player player' 'info rail';
+  }
+  .watch-page.is-theater .watch-player {
+    grid-area: player;
+  }
+  .watch-page.is-theater .watch-info {
+    grid-area: info;
+  }
+  .watch-page.is-theater .watch-rail {
+    grid-area: rail;
+  }
 }
 .watch-page.is-theater .watch-player {
   background: #000;
@@ -286,8 +298,6 @@
 .watch-playlist-items {
   display: grid;
   gap: 2px;
-  max-height: 55vh;
-  overflow-y: auto;
   margin: 0 -8px;
   padding: 0;
   list-style: none;
@@ -389,10 +399,8 @@
   font-size: 0.8rem;
 }
 @media (max-width: 1100px) {
-  .watch-layout,
-  .watch-page.is-theater .watch-layout {
+  .watch-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'player' 'info' 'rail';
   }
 }
 @media (max-width: 680px) {
