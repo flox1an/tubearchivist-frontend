@@ -219,17 +219,32 @@ export default function VideoPlayer({
       subtitle ? '' : localStorage.getItem('playerSubtitleLang') || tracks[0]?.lang || '',
     );
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => {});
-      return;
-    }
-    const root = rootRef.current;
     const el = videoRef.current as
-      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | (HTMLVideoElement & {
+          webkitEnterFullscreen?: () => void;
+          webkitExitFullscreen?: () => void;
+          webkitDisplayingFullscreen?: boolean;
+        })
       | null;
-    if (root?.requestFullscreen)
-      void root.requestFullscreen().catch(() => el?.webkitEnterFullscreen?.());
-    else el?.webkitEnterFullscreen?.();
+    if (el?.webkitDisplayingFullscreen) {
+      el.webkitExitFullscreen?.();
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    } else if (document.fullscreenEnabled && rootRef.current?.requestFullscreen) {
+      void rootRef.current.requestFullscreen().catch(() => {
+        try {
+          el?.webkitEnterFullscreen?.();
+        } catch {
+          // Native fullscreen can require a fresh user gesture.
+        }
+      });
+    } else {
+      try {
+        el?.webkitEnterFullscreen?.();
+      } catch {
+        // Native fullscreen is unavailable until the video is ready.
+      }
+    }
   };
   const togglePip = () => {
     const el = videoRef.current;
@@ -278,10 +293,19 @@ export default function VideoPlayer({
   }, [seekToTimestamp, setSeekToTimestamp, source]);
 
   useEffect(() => {
+    const el = videoRef.current;
     const update = () => setFullscreen(!!document.fullscreenElement);
+    const enterNative = () => setFullscreen(true);
+    const exitNative = () => setFullscreen(false);
     document.addEventListener('fullscreenchange', update);
-    return () => document.removeEventListener('fullscreenchange', update);
-  }, []);
+    el?.addEventListener('webkitbeginfullscreen', enterNative);
+    el?.addEventListener('webkitendfullscreen', exitNative);
+    return () => {
+      document.removeEventListener('fullscreenchange', update);
+      el?.removeEventListener('webkitbeginfullscreen', enterNative);
+      el?.removeEventListener('webkitendfullscreen', exitNative);
+    };
+  }, [source]);
   useEffect(() => {
     if (!playing || settings || help || dragging) return;
     hideTimer.current = setTimeout(() => setVisible(false), 2000);

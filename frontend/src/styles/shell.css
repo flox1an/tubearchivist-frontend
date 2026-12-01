@@ -14,7 +14,7 @@
   align-items: center;
   gap: 16px;
   height: var(--topbar-h);
-  padding: 0 12px;
+  padding: var(--safe-top) max(12px, var(--safe-right)) 0 max(12px, var(--safe-left));
   background: rgb(10 13 19 / 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -99,7 +99,7 @@
 .sidebar {
   position: fixed;
   top: var(--topbar-h);
-  left: 0;
+  left: var(--safe-left);
   bottom: 0;
   z-index: 40;
   width: var(--sidebar-w);
@@ -147,7 +147,8 @@
 }
 
 .app-main {
-  margin-left: var(--sidebar-w);
+  margin-left: calc(var(--sidebar-w) + var(--safe-left));
+  padding-right: var(--safe-right);
   min-height: calc(100dvh - var(--topbar-h));
   display: flex;
   flex-direction: column;
@@ -160,7 +161,7 @@
   flex: 1;
 }
 .sidebar-collapsed .app-main {
-  margin-left: var(--sidebar-rail);
+  margin-left: calc(var(--sidebar-rail) + var(--safe-left));
 }
 
 .app-footer {
@@ -168,7 +169,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 20px;
-  padding: 24px var(--page-pad) 32px;
+  padding: 24px var(--page-pad) calc(32px + var(--safe-bottom));
   border-top: 1px solid var(--border);
   color: var(--text-faint);
   font-size: 0.8rem;
@@ -199,7 +200,7 @@
     font-size: 0.68rem;
   }
   .app-main {
-    margin-left: var(--sidebar-rail);
+    margin-left: calc(var(--sidebar-rail) + var(--safe-left));
   }
   .sidebar-toggle {
     display: none;
@@ -209,11 +210,11 @@
 /* phone: sidebar becomes a bottom tab bar, search folds into an icon */
 @media (max-width: 680px) {
   :root {
-    --topbar-h: 52px;
+    --topbar-h: calc(52px + var(--safe-top));
   }
   .topbar {
     grid-template-columns: 1fr auto;
-    padding: 0 6px 0 4px;
+    padding: var(--safe-top) max(6px, var(--safe-right)) 0 max(4px, var(--safe-left));
   }
   .topbar-center {
     display: none;
@@ -225,11 +226,12 @@
   .sidebar:not(.collapsed),
   .sidebar.collapsed {
     top: auto;
+    left: 0;
     width: 100%;
-    height: calc(58px + env(safe-area-inset-bottom));
+    height: calc(58px + var(--safe-bottom));
     flex-direction: row;
     justify-content: space-around;
-    padding: 0 0 env(safe-area-inset-bottom);
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     border-top: 1px solid var(--border);
     background: rgb(10 13 19 / 0.96);
     backdrop-filter: blur(12px);
@@ -243,7 +245,9 @@
   .app-main,
   .sidebar-collapsed .app-main {
     margin-left: 0;
-    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    padding-bottom: calc(58px + var(--safe-bottom));
   }
 }
 
@@ -252,7 +256,7 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: calc(24px + var(--safe-top)) max(24px, var(--safe-right)) calc(24px + var(--safe-bottom)) max(24px, var(--safe-left));
 }
 .auth-card {
   width: min(100%, 380px);

@@ -222,6 +222,7 @@ const Home = () => {
           <VideoList
             videoList={videos}
             viewStyle={userConfig.view_style_home}
+            shorts={userConfig.vid_type_filter === 'shorts'}
             refreshVideoList={refreshList}
           />
         )}

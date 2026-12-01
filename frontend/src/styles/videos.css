@@ -7,6 +7,9 @@
 .vgrid.grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
 }
+.vgrid.grid.shorts-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
 .vgrid.list {
   grid-template-columns: 1fr;
   gap: 12px;
@@ -25,6 +28,9 @@
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface-2);
+}
+.shorts-grid .vcard.is-short .vcard-thumb {
+  aspect-ratio: 9 / 16;
 }
 .vcard-thumb img {
   width: 100%;

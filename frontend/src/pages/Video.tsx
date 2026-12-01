@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Check, CheckCircle, Download, ListPlus, MoreHorizontal, Star } from 'lucide-react';
 import loadVideoById, { VideoResponseType } from '../api/loader/loadVideoById';
@@ -26,7 +26,7 @@ import LoadingIndicator from '../components/LoadingIndicator';
 import getApiUrl from '../configuration/getApiUrl';
 import loadVideoNav, { VideoNavResponseType } from '../api/loader/loadVideoNav';
 import useIsAdmin from '../functions/useIsAdmin';
-import { PlaylistType } from '../api/loader/loadPlaylistById';
+import loadPlaylistById, { PlaylistType } from '../api/loader/loadPlaylistById';
 import { useAppSettingsStore } from '../stores/AppSettingsStore';
 import updateDownloadQueueStatusById from '../api/actions/updateDownloadQueueStatusById';
 import { FileSizeUnits } from '../api/actions/updateUserConfig';
@@ -36,6 +36,7 @@ import NotFound from './NotFound';
 import { ApiResponseType } from '../functions/APIClient';
 import VideoThumbnail from '../components/VideoThumbail';
 import bitsToBytes from '../functions/bitsToBytes';
+import { nextPlaylistVideo, playlistVideoUrl } from '../functions/playlist';
 
 const isInPlaylist = (videoId: string, playlist: PlaylistType) => {
   return playlist.playlist_entries.some(entry => {
@@ -94,6 +95,8 @@ export type SponsorBlockType = {
 
 const Video = () => {
   const { videoId } = useParams() as VideoParams;
+  const [searchParams] = useSearchParams();
+  const activePlaylistId = searchParams.get('playlist');
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
   const { appSettingsConfig } = useAppSettingsStore();
@@ -118,6 +121,7 @@ const Video = () => {
     useState<ApiResponseType<VideoNavResponseType[]>>();
   const [customPlaylistsResponse, setCustomPlaylistsResponse] =
     useState<ApiResponseType<PlaylistsResponseType>>();
+  const [activePlaylist, setActivePlaylist] = useState<{ id: string; response: ApiResponseType<PlaylistType> }>();
   const [commentsResponse, setCommentsResponse] = useState<ApiResponseType<CommentsResponseType>>();
   const { data: video, error: videoError } = videoResponse ?? {};
 
@@ -152,6 +156,22 @@ const Video = () => {
   }, [videoId, refreshVideoList]);
 
   useEffect(() => {
+    let active = true;
+    if (activePlaylistId) {
+      loadPlaylistById(activePlaylistId)
+        .then(response => {
+          if (active) setActivePlaylist({ id: activePlaylistId, response });
+        })
+        .catch(() => {
+          if (active) setActivePlaylist({ id: activePlaylistId, response: { status: 0, error: { error: 'Playlist could not be loaded.' } } });
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [activePlaylistId]);
+
+  useEffect(() => {
     localStorage.setItem('playlistAutoplay', playlistAutoplay.toString());
     localStorage.setItem('playlistIdForAutoplay', playlistAutoplay ? playlistIdForAutoplay : '');
   }, [playlistAutoplay, playlistIdForAutoplay]);
@@ -165,6 +185,9 @@ const Video = () => {
     );
 
   const useSiUnits = userConfig.file_size_unit === FileSizeUnits.Metric;
+  const playlistResponse = activePlaylist?.id === activePlaylistId ? activePlaylist.response : undefined;
+  const playlist = playlistResponse?.data;
+  const playlistIndex = playlist?.playlist_entries.findIndex(entry => entry.youtube_id === videoId) ?? -1;
   const refresh = () => setRefreshVideoList(true);
   return (
     <div
@@ -184,12 +207,18 @@ const Video = () => {
           <VideoPlayer
             video={video}
             sponsorBlock={video.sponsorblock}
-            autoplay={playlistAutoplay}
+            autoplay={playlistAutoplay && (!activePlaylistId || playlistIdForAutoplay === activePlaylistId)}
             seekToTimestamp={seekToTimestamp}
             setSeekToTimestamp={setSeekToTimestamp}
             onWatchStateChanged={refresh}
             onVideoEnd={() => {
               if (!playlistAutoplay) return;
+              if (activePlaylistId) {
+                if (playlistIdForAutoplay !== activePlaylistId || !playlist) return;
+                const next = nextPlaylistVideo(playlist.playlist_entries, videoId);
+                if (next) navigate(playlistVideoUrl(next.youtube_id, activePlaylistId));
+                return;
+              }
               const next = videoPlaylistNav?.data?.find(
                 item => item.playlist_meta.playlist_id === playlistIdForAutoplay,
               )?.playlist_next?.youtube_id;
@@ -437,9 +466,61 @@ const Video = () => {
             ))}
           </section>
         </main>
-        <aside className="watch-rail" aria-label="Up next">
+        <aside className="watch-rail" aria-label="Playlist and recommendations">
+          {activePlaylistId && (
+            <section className="watch-playlist" aria-label="Playlist">
+              {playlist ? (
+                <>
+                  <Link to={Routes.Playlist(playlist.playlist_id)}>
+                    <strong>{playlist.playlist_name}</strong>
+                  </Link>
+                  <span className="watch-rail-meta">
+                    {playlistIndex >= 0 ? `Video ${playlistIndex + 1} of ` : ''}{playlist.playlist_entries.length}
+                  </span>
+                  <label className="watch-autoplay">
+                    <input
+                      type="checkbox"
+                      checked={playlistAutoplay && playlistIdForAutoplay === playlist.playlist_id}
+                      onChange={event => {
+                        setPlaylistIDForAutoplay(event.target.checked ? playlist.playlist_id : '');
+                        setPlaylistAutoplay(event.target.checked);
+                      }}
+                    />
+                    Autoplay
+                  </label>
+                  <ol className="watch-playlist-items">
+                    {playlist.playlist_entries.map((entry, index) => (
+                      <li key={`${entry.youtube_id}-${index}`}>
+                        {entry.downloaded ? (
+                          <Link
+                            className="watch-playlist-item"
+                            aria-current={entry.youtube_id === videoId ? 'true' : undefined}
+                            to={playlistVideoUrl(entry.youtube_id, playlist.playlist_id)}
+                          >
+                            <span className="watch-playlist-index">{index + 1}</span>
+                            <VideoThumbnail videoThumbUrl={`/media/thumb/video/${entry.youtube_id}.jpg`} />
+                            <span className="watch-compact-text"><strong>{entry.title}</strong><span>{entry.uploader}</span></span>
+                          </Link>
+                        ) : (
+                          <div className="watch-playlist-item is-unavailable">
+                            <span className="watch-playlist-index">{index + 1}</span>
+                            <VideoThumbnail videoThumbUrl={null} />
+                            <span className="watch-compact-text"><strong>{entry.title}</strong><span>Not archived</span></span>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : playlistResponse ? (
+                <p>Playlist could not be loaded.</p>
+              ) : (
+                <LoadingIndicator />
+              )}
+            </section>
+          )}
           <h2>Up next</h2>
-          {videoPlaylistNav?.data?.map(item => (
+          {!activePlaylistId && videoPlaylistNav?.data?.map(item => (
             <section className="watch-playlist" key={item.playlist_meta.playlist_id}>
               <Link to={Routes.Playlist(item.playlist_meta.playlist_id)}>
                 <strong>{item.playlist_meta.playlist_name}</strong>

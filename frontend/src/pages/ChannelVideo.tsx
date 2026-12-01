@@ -148,7 +148,12 @@ const ChannelVideo = ({ videoType }: ChannelVideoProps) => {
           viewStyle={ViewStyleNames.Home as ViewStyleNamesType}
           hideWatched={HideWatchedName.Channel as HideWatchedType}
         />
-        <VideoList videoList={videoList} viewStyle={viewStyle} refreshVideoList={setRefresh} />
+        <VideoList
+          videoList={videoList}
+          viewStyle={viewStyle}
+          shorts={videoType === 'shorts'}
+          refreshVideoList={setRefresh}
+        />
         {!hasVideos && (
           <p className="empty-state">
             Try the <Link to={Routes.Downloads}>downloads page</Link> to start the scan and download

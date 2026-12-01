@@ -229,6 +229,12 @@
 .channel-header .tabs {
   margin-bottom: 0;
 }
+.app-main > .channel-header {
+  flex: none;
+}
+.app-main > .channel-header + * {
+  flex: 1;
+}
 .channel-content {
   padding-top: 0;
 }
@@ -240,6 +246,9 @@
 }
 .collection-menu {
   position: relative;
+}
+.channel-summary .collection-menu {
+  z-index: 21;
 }
 .collection-menu .menu {
   right: 0;

@@ -22,6 +22,7 @@ import VideoThumbnail from './VideoThumbail';
 import ChannelIcon from './ChannelIcon';
 import { ViewStylesType } from '../configuration/constants/ViewStyle';
 import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
+import { playlistVideoUrl } from '../functions/playlist';
 
 type VideoListItemProps = {
   video: VideoType;
@@ -29,6 +30,7 @@ type VideoListItemProps = {
   playlistId?: string;
   showReorderButton?: boolean;
   refreshVideoList: (refresh: boolean) => void;
+  shorts?: boolean;
 };
 
 type MenuAction = { label: string; icon: typeof Eye; run: () => Promise<unknown> };
@@ -39,6 +41,7 @@ const VideoListItem = ({
   playlistId,
   showReorderButton = false,
   refreshVideoList,
+  shorts = false,
 }: VideoListItemProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -67,6 +70,7 @@ const VideoListItem = ({
   const { player, channel } = video;
   const isSelected = selectedVideoIds.includes(video.youtube_id);
   const progress = player.watched ? 100 : (player.progress ?? 0);
+  const videoUrl = playlistVideoUrl(video.youtube_id, playlistId);
 
   const actions: MenuAction[] = [
     {
@@ -101,9 +105,9 @@ const VideoListItem = ({
   ];
 
   return (
-    <article className={`vcard ${viewStyle} ${player.watched ? 'is-watched' : ''}`}>
+    <article className={`vcard ${viewStyle} ${shorts ? 'is-short' : ''} ${player.watched ? 'is-watched' : ''}`}>
       <Link
-        to={Routes.Video(video.youtube_id)}
+        to={videoUrl}
         className="vcard-thumb"
         onClick={event => {
           if (!showSelection) return;
@@ -145,7 +149,7 @@ const VideoListItem = ({
           </Link>
         )}
         <div className="vcard-text">
-          <Link to={Routes.Video(video.youtube_id)} className="vcard-title" title={video.title}>
+          <Link to={videoUrl} className="vcard-title" title={video.title}>
             {video.title}
           </Link>
           <Link to={Routes.Channel(channel.channel_id)} className="vcard-channel">

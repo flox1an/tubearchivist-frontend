@@ -34,7 +34,11 @@
   --shadow: 0 8px 28px -6px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --topbar-h: 60px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --topbar-h: calc(60px + var(--safe-top));
   --sidebar-w: 232px;
   --sidebar-rail: 76px;
   --page-pad: clamp(16px, 3vw, 32px);
@@ -68,6 +72,8 @@ html {
 
 body {
   min-height: 100dvh;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);

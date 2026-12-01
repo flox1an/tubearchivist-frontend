@@ -160,3 +160,18 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <RouterProvider router={router} />
   </React.StrictMode>,
 );
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(registration => {
+    // Updates wait for open app windows to close; never interrupt live state.
+    const checkForUpdate = () => {
+      if (navigator.onLine) registration.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
+    window.addEventListener('online', checkForUpdate);
+    window.setInterval(checkForUpdate, 30 * 60 * 1000);
+    checkForUpdate();
+  }).catch(error => console.error('Service worker registration failed:', error));
+}

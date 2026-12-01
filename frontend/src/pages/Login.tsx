@@ -10,7 +10,7 @@ const Login = () => {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [saveLogin, setSaveLogin] = useState(false);
+  const [saveLogin, setSaveLogin] = useState(true);
   const [waitingForBackend, setWaitingForBackend] = useState(false);
   const [waitedCount, setWaitedCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -98,6 +98,9 @@ const Login = () => {
             type="text"
             name="username"
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             maxLength={150}
             required
             autoFocus
@@ -125,7 +128,7 @@ const Login = () => {
             checked={saveLogin}
             onChange={() => setSaveLogin(!saveLogin)}
           />
-          Remember me
+          Keep me signed in
         </label>
 
         {waitingForBackend ? (

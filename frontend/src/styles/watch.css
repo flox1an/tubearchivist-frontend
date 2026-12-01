@@ -283,6 +283,43 @@
   margin: 12px 0;
   font-size: 0.85rem;
 }
+.watch-playlist-items {
+  display: grid;
+  gap: 2px;
+  max-height: 55vh;
+  overflow-y: auto;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.watch-playlist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+}
+.watch-playlist-item:hover,
+.watch-playlist-item[aria-current='true'] {
+  background: var(--surface-3);
+}
+.watch-playlist-item.is-unavailable {
+  opacity: 0.6;
+}
+.watch-playlist-index {
+  width: 1.5em;
+  flex: 0 0 1.5em;
+  text-align: center;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.watch-playlist-item > img {
+  width: 96px;
+  flex: 0 0 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
 .watch-nav-row {
   display: flex;
   gap: 8px;

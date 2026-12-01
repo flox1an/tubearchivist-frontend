@@ -29,6 +29,7 @@ import NotFound from './NotFound';
 import updatePlaylistSortOrder from '../api/actions/updatePlaylistSortOrder';
 import { useFilterBarTempConf } from '../stores/FilterbarTempConf';
 import { HideWatchedType, HideWatchedName } from '../configuration/constants/HideWatched';
+import { playlistVideoUrl } from '../functions/playlist';
 
 export type VideoResponseType = {
   data?: VideoType[];
@@ -145,7 +146,14 @@ const Playlist = () => {
         )}
         <div className="collection-actions">
           {firstVideo && (
-            <Link className="playlist-play" to={Routes.Video(firstVideo.youtube_id)}>
+            <Link
+              className="playlist-play"
+              to={playlistVideoUrl(firstVideo.youtube_id, playlistId)}
+              onClick={() => {
+                localStorage.setItem('playlistAutoplay', 'true');
+                localStorage.setItem('playlistIdForAutoplay', playlistId);
+              }}
+            >
               <Play size={16} fill="currentColor" /> Play all
             </Link>
           )}

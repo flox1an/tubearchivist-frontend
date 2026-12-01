@@ -5,6 +5,40 @@ does not replace the backend, Redis, Elasticsearch, or their storage. The browse
 uses the frontend origin for API and media requests; the frontend server proxies
 those requests to the backend.
 
+The Shorts filter on the home page and the Shorts tab on channel pages use a
+portrait grid when grid view is selected; list and table views remain available.
+
+Opening a video from a playlist keeps the playlist in the URL and shows its
+entries beside the player. Play all enables autoplay and skips videos that are
+not archived.
+
+## Install on iPhone
+
+Serve the frontend over HTTPS with a certificate trusted by the iPhone. A plain
+HTTP LAN or Tailscale address is not a secure context, even when the network is
+private; service workers require HTTPS (except on localhost). Configure your
+TLS proxy to preserve the external host and use the same HTTPS origin in the
+backend's `TA_HOST`.
+
+Open the frontend in Safari, tap **Share**, then **Add to Home Screen**. Launch
+the new icon for the standalone, full-screen app. iOS may use separate website
+storage for the installed app and Safari, so sign in again inside the app if
+necessary.
+
+**Keep me signed in** is selected by default and can be unchecked on shared
+devices. It requests a persistent session from Tube Archivist; the backend
+controls its lifetime and can invalidate it. Passwords are not stored by the
+frontend. iOS Passwords or another password manager can offer to save and
+autofill credentials separately.
+
+The app and archived media require a reachable backend. The service worker
+does not cache API responses, credentials, or media; it shows an offline
+message when a navigation fails. Service worker updates are checked in the
+background without interrupting playback and activate after existing app
+windows close. Reload the app to load a new frontend build. On iPhone, the
+video fullscreen control uses the native player when the browser does not
+support element fullscreen.
+
 ## Migrate an existing Tube Archivist installation
 
 You need a working Tube Archivist installation managed with Docker Compose.
@@ -15,18 +49,15 @@ replace `8000` on the **left** side of the port mapping with that port.
 
 ### 1. Pull the frontend image on the Docker host
 
-The GitHub Actions workflow publishes
-`ghcr.io/flox1an/tubearchivist-frontend:latest`. The repository and package
-are private, so authenticate on the Docker host with a GitHub personal access
-token (classic) that has `read:packages` access:
+The GitHub Actions workflow publishes the public image
+`ghcr.io/flox1an/tubearchivist-frontend:latest`. Pull it without signing in:
 
 ```sh
-echo "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
 docker pull ghcr.io/flox1an/tubearchivist-frontend:latest
 ```
 
-The GitHub account must have access to the package. Alternatively, build the
-image locally as described below and use its tag in the Compose file.
+Alternatively, build the image locally as described below and use its tag in
+the Compose file.
 
 ### 2. Modify the existing Compose file
 
@@ -127,9 +158,8 @@ before the frontend can bind to it. The backend does not need a host port.
 GitHub Actions builds and publishes the image for `linux/amd64` and
 `linux/arm64` on each push to `develop` and on manual workflow dispatch.
 Each build receives `latest` and `sha-<full-commit-sha>` tags. The workflow
-uses `GITHUB_TOKEN` with package write permission; private package pulls require
-authentication. Make the corresponding source code available to image
-recipients under GPLv3.
+uses `GITHUB_TOKEN` with package write permission. Make the corresponding
+source code available to image recipients under GPLv3.
 
 To build locally instead, run from the repository root:
 

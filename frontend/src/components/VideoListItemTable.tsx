@@ -8,6 +8,7 @@ import { useUserConfigStore } from '../stores/UserConfigStore';
 import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
 import { CheckSquare, Square } from 'lucide-react';
 import bitsToBytes from '../functions/bitsToBytes';
+import { playlistVideoUrl } from '../functions/playlist';
 
 const StreamsTypeEmun = {
   Video: 'video',
@@ -17,9 +18,10 @@ const StreamsTypeEmun = {
 type VideoListItemProps = {
   videoList: VideoType[] | undefined;
   viewStyle: ViewStylesType;
+  playlistId?: string;
 };
 
-const VideoListItemTable = ({ videoList }: VideoListItemProps) => {
+const VideoListItemTable = ({ videoList, playlistId }: VideoListItemProps) => {
   const { userConfig } = useUserConfigStore();
   const { showSelection, selectedVideoIds, removeVideoId, appendVideoId } =
     useVideoSelectionStore();
@@ -98,7 +100,7 @@ const VideoListItemTable = ({ videoList }: VideoListItemProps) => {
                   </td>
                 )}
                 <td className="no-nowrap title">
-                  <Link to={Routes.Video(youtube_id)}>{title}</Link>
+                  <Link to={playlistVideoUrl(youtube_id, playlistId)}>{title}</Link>
                 </td>
                 <td className="no-nowrap">
                   <Link to={Routes.Channel(channel.channel_id)}>{channel.channel_name}</Link>
