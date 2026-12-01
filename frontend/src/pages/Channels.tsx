@@ -6,10 +6,10 @@ import Pagination from '../components/Pagination';
 import { OutletContextType } from './Base';
 import ChannelList from '../components/ChannelList';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
-import Notifications from '../components/Notifications';
 import updateBulkChannelSubscriptions from '../api/actions/updateBulkChannelSubscriptions';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUserConfigStore } from '../stores/UserConfigStore';
+import { pollTasks, useOnTasksTick } from '../stores/TaskStore';
 import updateUserConfig, { UserConfigType } from '../api/actions/updateUserConfig';
 import { ApiResponseType } from '../functions/APIClient';
 import { ViewStylesEnum, ViewStylesType } from '../configuration/constants/ViewStyle';
@@ -48,7 +48,6 @@ const Channels = () => {
     useState<ApiResponseType<ChannelsListResponse>>();
   const [showAddForm, setShowAddForm] = useState(false);
   const [refresh, setRefresh] = useState(true);
-  const [showNotification, setShowNotification] = useState(false);
   const [channelsToSubscribeTo, setChannelsToSubscribeTo] = useState('');
 
   const { data: channelListResponseData } = channelListResponse ?? {};
@@ -70,10 +69,11 @@ const Channels = () => {
       const channelListResponse = await loadChannelList(currentPage, userConfig.show_subed_only);
 
       setChannelListResponse(channelListResponse);
-      setShowNotification(false);
       setRefresh(false);
     })();
   }, [refresh, userConfig.show_subed_only, currentPage, pagination?.current_page]);
+
+  useOnTasksTick(() => setRefresh(true));
 
   return (
     <div className="page">
@@ -103,7 +103,7 @@ const Channels = () => {
             e.preventDefault();
             if (channelsToSubscribeTo.trim()) {
               await updateBulkChannelSubscriptions(channelsToSubscribeTo, true);
-              setShowNotification(true);
+              pollTasks();
               setShowAddForm(false);
               setChannelsToSubscribeTo('');
             }
@@ -120,13 +120,6 @@ const Channels = () => {
           <button className="btn-primary">Subscribe</button>
         </form>
       )}
-      <Notifications
-        pageName="all"
-        update={showNotification}
-        setShouldRefresh={isDone => {
-          if (!isDone) setRefresh(true);
-        }}
-      />
       <div className="collection-controls">
         <div className="collection-chips">
           {(

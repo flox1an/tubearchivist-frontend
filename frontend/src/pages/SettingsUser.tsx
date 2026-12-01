@@ -1,6 +1,5 @@
 import updateUserConfig, { FileSizeUnits, UserConfigType } from '../api/actions/updateUserConfig';
 import SettingsNavigation from '../components/SettingsNavigation';
-import Notifications from '../components/Notifications';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { useEffect, useState } from 'react';
@@ -45,7 +44,7 @@ const SettingsUser = () => {
 
   return (
     <div className="page settings-page">
-      <title>TA | User Settings</title><h1>User settings</h1><SettingsNavigation /><Notifications pageName="all" />
+      <title>TA | User Settings</title><h1>User settings</h1><SettingsNavigation />
       <section className="settings-section"><header><h2>Interface</h2></header><div className="settings-section-body">
         <div className="setting-row"><div className="setting-label"><label htmlFor="id_page_size">Archive view page size</label>{userConfig.show_help_text && <small>Number of items shown per page.</small>}</div><div className="setting-control"><form className="input-config" onSubmit={event => { event.preventDefault(); handlePageSizeChange(); }}><input type="number" name="page_size" id="id_page_size" value={pageSize || 12} onChange={event => setPageSize(Number(event.currentTarget.value))} />{userConfig.page_size !== pageSize && <><button className="btn-primary" type="submit">Save</button><button type="button" className="btn-ghost" onClick={() => setPageSize(userConfig.page_size)}>Cancel</button></>}</form></div></div>
         <div className="setting-row"><div className="setting-label"><strong>Show help text</strong></div><div className="setting-control"><ToggleConfig name="show_help_text" value={showHelpText} updateCallback={handleShowHelpTextChange} /></div></div>

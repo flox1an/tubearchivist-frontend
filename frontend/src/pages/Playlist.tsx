@@ -30,6 +30,7 @@ import updatePlaylistSortOrder from '../api/actions/updatePlaylistSortOrder';
 import { useFilterBarTempConf } from '../stores/FilterbarTempConf';
 import { HideWatchedType, HideWatchedName } from '../configuration/constants/HideWatched';
 import { playlistVideoUrl } from '../functions/playlist';
+import { pollTasks } from '../stores/TaskStore';
 
 export type VideoResponseType = {
   data?: VideoType[];
@@ -206,6 +207,7 @@ const Playlist = () => {
                     role="menuitem"
                     onClick={async () => {
                       await queueReindex([playlistId], 'playlist');
+                      pollTasks();
                       setReindex(true);
                       setMenuOpen(false);
                     }}
@@ -218,6 +220,7 @@ const Playlist = () => {
                     role="menuitem"
                     onClick={async () => {
                       await queueReindex([playlistId], 'playlist', true);
+                      pollTasks();
                       setReindex(true);
                       setMenuOpen(false);
                     }}

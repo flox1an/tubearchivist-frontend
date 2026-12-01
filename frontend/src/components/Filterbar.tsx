@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { pollTasks } from '../stores/TaskStore';
 import { ChevronDown, LayoutGrid, List, Table2 } from 'lucide-react';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { ViewStyleNamesType, ViewStylesEnum } from '../configuration/constants/ViewStyle';
@@ -10,7 +10,6 @@ import { useVideoSelectionStore } from '../stores/VideoSelectionStore';
 import updateDownloadQueue from '../api/actions/updateDownloadQueue';
 import { HideWatchedType } from '../configuration/constants/HideWatched';
 import queueReindex from '../api/actions/queueReindex';
-import { ChannelBaseOutletContextType } from '../pages/ChannelAbout';
 import useIsAdmin from '../functions/useIsAdmin';
 
 type FilterbarProps = {
@@ -37,7 +36,6 @@ const Filterbar = ({
     setSelectedAction,
   } = useVideoSelectionStore();
   const { filterHeight, setFilterHeight } = useFilterBarTempConf();
-  const { setStartNotification } = useOutletContext() as ChannelBaseOutletContextType;
   const [menu, setMenu] = useState<'sort' | 'resolution' | null>(null);
   const update = async (config: Partial<UserConfigType>) => {
     const result = await updateUserConfig(config);
@@ -58,7 +56,7 @@ const Filterbar = ({
       label: 'Reindex',
       handler: async (ids: string[]) => {
         await queueReindex(ids, 'video');
-        setStartNotification?.(true);
+        pollTasks();
       },
     },
   ];

@@ -12,7 +12,7 @@ import createCustomPlaylist from '../api/actions/createCustomPlaylist';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUserConfigStore } from '../stores/UserConfigStore';
-import Notifications from '../components/Notifications';
+import { pollTasks, useOnTasksTick } from '../stores/TaskStore';
 import updateUserConfig, { UserConfigType } from '../api/actions/updateUserConfig';
 import { ApiResponseType } from '../functions/APIClient';
 import { ViewStylesEnum, ViewStylesType } from '../configuration/constants/ViewStyle';
@@ -24,7 +24,6 @@ const Playlists = () => {
 
   const [panel, setPanel] = useState<'subscribe' | 'create' | null>(null);
   const [refresh, setRefresh] = useState(false);
-  const [showNotification, setShowNotification] = useState(false);
   const [playlistsToAddText, setPlaylistsToAddText] = useState('');
   const [customPlaylistsToAddText, setCustomPlaylistsToAddText] = useState('');
 
@@ -47,10 +46,11 @@ const Playlists = () => {
 
       setPlaylistReponse(playlist);
       setRefresh(false);
-      setShowNotification(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh, userConfig.show_subed_only_playlists, currentPage, pagination?.current_page]);
+
+  useOnTasksTick(() => setRefresh(true));
 
   const handleUserConfigUpdate = async (config: Partial<UserConfigType>) => {
     const updatedUserConfig = await updateUserConfig(config);
@@ -97,7 +97,7 @@ const Playlists = () => {
             e.preventDefault();
             if (playlistsToAddText.trim()) {
               await updateBulkPlaylistSubscriptions(playlistsToAddText, true);
-              setShowNotification(true);
+              pollTasks();
               setPanel(null);
               setPlaylistsToAddText('');
             }
@@ -136,13 +136,6 @@ const Playlists = () => {
           <button className="btn-primary">Create</button>
         </form>
       )}
-      <Notifications
-        pageName="all"
-        update={showNotification}
-        setShouldRefresh={isDone => {
-          if (!isDone) setRefresh(true);
-        }}
-      />
       <div className="collection-controls">
         <div className="collection-chips">
           {(

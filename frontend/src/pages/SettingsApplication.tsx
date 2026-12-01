@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import loadSnapshots, { SnapshotListType } from '../api/loader/loadSnapshots';
-import Notifications from '../components/Notifications';
 import PaginationDummy from '../components/PaginationDummy';
 import SettingsNavigation from '../components/SettingsNavigation';
 import restoreSnapshot from '../api/actions/restoreSnapshot';
@@ -192,7 +191,7 @@ const SettingsApplication = () => {
   return <>
     <title>TA | Application Settings</title>
     <div className="page settings-page">
-      <h1>Application settings</h1><SettingsNavigation /><Notifications pageName="all" />
+      <h1>Application settings</h1><SettingsNavigation />
       {appSettingsConfig && <>
         <section className="settings-section"><header><h2 id="subscriptions">Subscriptions</h2></header><div className="settings-section-body">
           <SettingRow label="Videos page size" help={userConfig.show_help_text && 'Number of videos checked by a subscription scan; maximum recommended page size is 50.'}><InputConfig type="number" name="subscriptions.channel_size" value={videoPageSize} setValue={setVideoPageSize} oldValue={appSettingsConfig.subscriptions.channel_size} updateCallback={handleUpdateConfig} /></SettingRow>

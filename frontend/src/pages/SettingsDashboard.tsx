@@ -19,7 +19,6 @@ import ApplicationStats from '../components/ApplicationStats';
 import WatchProgressStats from '../components/WatchProgressStats';
 import DownloadHistoryStats from '../components/DownloadHistoryStats';
 import BiggestChannelsStats from '../components/BiggestChannelsStats';
-import Notifications from '../components/Notifications';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { FileSizeUnits } from '../api/actions/updateUserConfig';
 import { ApiResponseType } from '../functions/APIClient';
@@ -100,7 +99,7 @@ const SettingsDashboard = () => {
   return (
     <div className="page settings-page">
       <title>TA | Settings Dashboard</title>
-      <h1>Your Archive</h1><SettingsNavigation /><Notifications pageName="all" />
+      <h1>Your Archive</h1><SettingsNavigation />
       <section className="settings-section"><header><h2>Overview</h2></header><div className="settings-section-body"><div className="stat-grid">
         <OverviewStats videoStats={videoStats} useSIUnits={useSiUnits} />
         <ApplicationStats channelStats={channelStats} playlistStats={playlistStats} downloadStats={downloadStats} />

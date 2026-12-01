@@ -37,6 +37,7 @@ import { ApiResponseType } from '../functions/APIClient';
 import VideoThumbnail from '../components/VideoThumbail';
 import bitsToBytes from '../functions/bitsToBytes';
 import { nextPlaylistVideo, playlistVideoUrl } from '../functions/playlist';
+import { pollTasks } from '../stores/TaskStore';
 
 const isInPlaylist = (videoId: string, playlist: PlaylistType) => {
   return playlist.playlist_entries.some(entry => {
@@ -338,6 +339,7 @@ const Video = () => {
                           disabled={reindex}
                           onClick={async () => {
                             await queueReindex([video.youtube_id], 'video');
+                            pollTasks();
                             setReindex(true);
                           }}
                         >

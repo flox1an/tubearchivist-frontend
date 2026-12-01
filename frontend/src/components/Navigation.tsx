@@ -16,6 +16,7 @@ import Routes from '../configuration/routes/RouteList';
 import logOut from '../api/actions/logOut';
 import useIsAdmin from '../functions/useIsAdmin';
 import { useUiPrefsStore } from '../stores/UiPrefsStore';
+import TaskMenu from './TaskMenu';
 
 const SearchBox = ({ onDone }: { onDone?: () => void }) => {
   const navigate = useNavigate();
@@ -135,6 +136,7 @@ const Navigation = () => {
               >
                 <Search size={20} />
               </button>
+              <TaskMenu />
               <NavLink to={Routes.SettingsDashboard} className="icon-btn" title="Settings">
                 <Settings size={20} />
               </NavLink>

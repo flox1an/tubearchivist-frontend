@@ -8,7 +8,7 @@ import Pagination, { PaginationType } from '../components/Pagination';
 import { ViewStylesEnum, ViewStylesType } from '../configuration/constants/ViewStyle';
 import updateDownloadQueue from '../api/actions/updateDownloadQueue';
 import updateTaskByName from '../api/actions/updateTaskByName';
-import Notifications from '../components/Notifications';
+import { pollTasks, useOnTasksTick, useTaskRunning } from '../stores/TaskStore';
 import ScrollToTopOnNavigate from '../components/ScrollToTop';
 import '../styles/downloads.css';
 import DownloadListItem from '../components/DownloadListItem';
@@ -63,8 +63,8 @@ const Download = () => {
   const [showQueueActions, setShowQueueActions] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [downloadPending, setDownloadPending] = useState(false);
-  const [rescanPending, setRescanPending] = useState(false);
+  const downloadPending = useTaskRunning('download:run');
+  const rescanPending = useTaskRunning('download:scan');
 
   const [lastVideoCount, setLastVideoCount] = useState(0);
 
@@ -103,6 +103,8 @@ const Download = () => {
   const refreshDownloadQueue = () => {
     setRefreshNonce(current => current + 1);
   };
+
+  useOnTasksTick(refreshDownloadQueue);
 
   useEffect(() => {
     (async () => {
@@ -169,18 +171,15 @@ const Download = () => {
       <div className="page-head downloads-head">
         <div><h1>Downloads</h1><span className="muted">{downloadCount ?? 0}{downloadCount === 10000 ? '+' : ''} items</span></div>
         <div className="downloads-head-actions">
-          <button className="btn-primary" disabled={downloadPending} onClick={async () => { setDownloadPending(true); await updateTaskByName('download_pending'); }}>
+          <button className="btn-primary" disabled={downloadPending} onClick={async () => { await updateTaskByName('download_pending'); pollTasks(); }}>
             {downloadPending ? <LoaderCircle className="downloads-spin" size={17} /> : <DownloadIcon size={17} />}{downloadPending ? 'Downloading…' : 'Download queue'}
           </button>
-          <button disabled={rescanPending} onClick={async () => { setRescanPending(true); await updateTaskByName('update_subscribed'); }}>
+          <button disabled={rescanPending} onClick={async () => { await updateTaskByName('update_subscribed'); pollTasks(); }}>
             <RefreshCw className={rescanPending ? 'downloads-spin' : ''} size={17} />{rescanPending ? 'Rescanning…' : 'Rescan subscriptions'}
           </button>
           <button aria-expanded={showHiddenForm} onClick={() => setShowHiddenForm(!showHiddenForm)}><Plus size={17} /> Add to queue</button>
         </div>
       </div>
-      <Notifications pageName="download" update={rescanPending || downloadPending} setShouldRefresh={isDone => {
-        if (!isDone) { setRescanPending(false); setDownloadPending(false); refreshDownloadQueue(); }
-      }} />
       <div id="downloadControl" />
       {showHiddenForm && (
         <form className="downloads-add" onSubmit={async event => {

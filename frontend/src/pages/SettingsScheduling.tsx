@@ -1,4 +1,3 @@
-import Notifications from '../components/Notifications';
 import SettingsNavigation from '../components/SettingsNavigation';
 import { useEffect, useState } from 'react';
 import { useUserConfigStore } from '../stores/UserConfigStore';
@@ -137,7 +136,7 @@ const SettingsScheduling = () => {
   };
   return (
     <div className="page settings-page">
-      <title>TA | Scheduling Settings</title><h1>Scheduler setup</h1><SettingsNavigation /><Notifications pageName="all" />
+      <title>TA | Scheduling Settings</title><h1>Scheduler setup</h1><SettingsNavigation />
       {userConfig.show_help_text && <div className="notice"><Info size={18} /><div>Schedules use a cron-like format: minute, hour, day of week. Examples: <code>0 15 *</code> runs daily at 15:00; <code>30 8 */2</code> runs every second day at 08:30; <code>auto</code> chooses a sensible default. Schedules cannot run more than once per hour to avoid YouTube blocking. <a href="https://docs.tubearchivist.com/settings/scheduling/" target="_blank" rel="noreferrer">Scheduling documentation</a>. <a href="https://members.tubearchivist.com/" target="_blank" rel="noreferrer">Become a sponsor</a> for real-time subscription notifications.</div></div>}
       <section className="settings-section"><header><h2>Scheduled tasks</h2></header><div className="settings-section-body">
         {tasks.map(task => <div className="setting-row" key={task.name}><div className="setting-label"><label htmlFor={`schedule-${task.name}`}>{task.label}</label>{userConfig.show_help_text && <small>{task.help}{task.name === 'run_backup' && ' ZIP backups are slow for large archives and consistency is not guaranteed. Use snapshots instead and ensure no other tasks are running.'}</small>}</div><div className="setting-control">

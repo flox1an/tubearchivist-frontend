@@ -4,6 +4,7 @@ import { useUiPrefsStore } from '../stores/UiPrefsStore';
 import { UserConfigType } from '../api/actions/updateUserConfig';
 import { useCallback, useEffect } from 'react';
 import Navigation from '../components/Navigation';
+import { useTaskPolling } from '../stores/TaskStore';
 import { useAuthStore } from '../stores/AuthDataStore';
 import { useUserConfigStore } from '../stores/UserConfigStore';
 import { useUserAccountStore } from '../stores/UserAccountStore';
@@ -36,6 +37,7 @@ export type OutletContextType = {
 };
 
 const Base = () => {
+  useTaskPolling();
   const [searchParams, setSearchParams] = useSearchParams();
   const { setAuth } = useAuthStore();
   const { setUserConfig } = useUserConfigStore();

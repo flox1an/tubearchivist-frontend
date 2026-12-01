@@ -1,4 +1,4 @@
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import loadChannelById, { ChannelResponseType } from '../api/loader/loadChannelById';
 import Linkify from '../components/Linkify';
@@ -13,14 +13,8 @@ import useIsAdmin from '../functions/useIsAdmin';
 import InputConfig from '../components/InputConfig';
 import ToggleConfig from '../components/ToggleConfig';
 import { useUserConfigStore } from '../stores/UserConfigStore';
+import { pollTasks } from '../stores/TaskStore';
 import { ApiResponseType } from '../functions/APIClient';
-
-export type ChannelBaseOutletContextType = {
-  currentPage: number;
-  setCurrentPage: (page: number) => void;
-  startNotification: boolean;
-  setStartNotification: (status: boolean) => void;
-};
 
 export type OutletContextType = {
   currentPage: number;
@@ -34,7 +28,6 @@ type ChannelAboutParams = {
 const ChannelAbout = () => {
   const { channelId } = useParams() as ChannelAboutParams;
   const { userConfig } = useUserConfigStore();
-  const { setStartNotification } = useOutletContext() as ChannelBaseOutletContextType;
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
 
@@ -176,7 +169,7 @@ const ChannelAbout = () => {
                           await queueReindex([channelId], ReindexTypeEnum.channel as ReindexType);
 
                           setReindex(true);
-                          setStartNotification(true);
+                          pollTasks();
                         }}
                       />{' '}
                       <Button
@@ -190,7 +183,7 @@ const ChannelAbout = () => {
                           );
 
                           setReindex(true);
-                          setStartNotification(true);
+                          pollTasks();
                         }}
                       />
                     </div>
