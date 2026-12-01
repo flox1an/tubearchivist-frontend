@@ -115,63 +115,52 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
-.channel-card.list {
+.video-table-wrap .channel-table {
+  table-layout: fixed;
+}
+.video-table-wrap .channel-table td {
+  white-space: normal;
+  vertical-align: middle;
+}
+.channel-table .col-channel {
+  width: 280px;
+}
+.channel-table .col-num {
+  width: 130px;
+  text-align: right;
+}
+.channel-table .col-updated {
+  width: 120px;
+}
+.channel-table .col-action {
+  width: 130px;
+  text-align: right;
+}
+.channel-table-name {
   display: flex;
-  gap: 1rem;
   align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
 }
-.channel-card.list .channel-card-banner {
-  display: none;
-}
-.channel-card.list .channel-card-body {
-  flex: 1;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 1rem;
-  padding: 0;
-}
-.channel-card.list .channel-card-avatar {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
+.channel-table-name .channel-card-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
   margin: 0;
   border: 0;
 }
-.channel-card.list .channel-card-info {
-  flex: 1 1 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.6rem;
-  margin: 0;
-  padding-top: 0;
+.channel-table-name a:not(.channel-card-avatar) {
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
-.channel-card.list .channel-card-info h3 {
-  margin: 0;
-}
-.channel-card.list .channel-card-desc {
-  flex-basis: 100%;
-  margin: 0;
-  white-space: nowrap;
+.channel-table-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.channel-card-stats {
-  flex: none;
-  display: flex;
-  gap: 1.5rem;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-.channel-card-stats span {
-  min-width: 120px;
-  text-align: right;
-}
-.channel-card.list .channel-card-body > button {
-  flex: none;
-  margin: 0;
-  padding-top: 0;
 }
 .playlist-card-image {
   position: relative;
@@ -403,8 +392,12 @@
   .channel-identity h1 {
     font-size: 1.7rem;
   }
-  .channel-card-stats span:last-child {
+  .channel-table .col-desc,
+  .channel-table .col-updated {
     display: none;
+  }
+  .channel-table .col-channel {
+    width: auto;
   }
   .playlist-card.list {
     grid-template-columns: minmax(120px, 40%) 1fr;
