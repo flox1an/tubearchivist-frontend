@@ -267,23 +267,30 @@ const Video = () => {
                 )}
                 <button
                   className={video.player.watched ? 'watch-watched' : ''}
+                  aria-label={video.player.watched ? 'Watched' : 'Mark watched'}
+                  title={video.player.watched ? 'Mark as unwatched' : 'Mark as watched'}
                   aria-pressed={video.player.watched}
                   onClick={async () => {
                     await updateWatchedState({ id: videoId, is_watched: !video.player.watched });
                     refresh();
                   }}
                 >
-                  <CheckCircle size={18} /> {video.player.watched ? 'Watched' : 'Mark watched'}
+                  <CheckCircle size={18} />{' '}
+                  <span className="watch-label">
+                    {video.player.watched ? 'Watched' : 'Mark watched'}
+                  </span>
                 </button>
                 <div className="watch-menu-wrap">
                   <button
+                    aria-label="Save to playlist"
+                    title="Save to playlist"
                     aria-expanded={showAddToPlaylist}
                     onClick={() => {
                       setShowAddToPlaylist(!showAddToPlaylist);
                       setShowActions(false);
                     }}
                   >
-                    <ListPlus size={18} /> Save
+                    <ListPlus size={18} /> <span className="watch-label">Save</span>
                   </button>
                   {showAddToPlaylist && (
                     <div className="menu watch-menu" role="menu" aria-label="Save to playlist">
@@ -314,9 +321,11 @@ const Video = () => {
                 <a
                   className="watch-action-link"
                   download=""
+                  aria-label="Download video file"
+                  title="Download video file"
                   href={`${getApiUrl()}${video.media_url}`}
                 >
-                  <Download size={18} /> Download
+                  <Download size={18} /> <span className="watch-label">Download</span>
                 </a>
                 {isAdmin && (
                   <div className="watch-menu-wrap">

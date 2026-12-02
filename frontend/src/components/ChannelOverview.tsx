@@ -3,6 +3,7 @@ import Routes from '../configuration/routes/RouteList';
 import updateChannelSubscription from '../api/actions/updateChannelSubscription';
 import ChannelIcon from './ChannelIcon';
 import useIsAdmin from '../functions/useIsAdmin';
+import { BellOff, BellPlus } from 'lucide-react';
 
 type ChannelOverviewProps = {
   channelId: string;
@@ -40,12 +41,16 @@ const ChannelOverview = ({
       </div>
       {isAdmin && (
         <button
+          className="watch-subscribe"
+          aria-label={channelSubscribed ? 'Unsubscribe' : 'Subscribe'}
+          title={channelSubscribed ? 'Unsubscribe' : 'Subscribe'}
           onClick={async () => {
             await updateChannelSubscription(channelId, !channelSubscribed);
             setRefresh(true);
           }}
         >
-          {channelSubscribed ? 'Unsubscribe' : 'Subscribe'}
+          {channelSubscribed ? <BellOff size={18} /> : <BellPlus size={18} />}
+          <span className="watch-label">{channelSubscribed ? 'Unsubscribe' : 'Subscribe'}</span>
         </button>
       )}
     </div>

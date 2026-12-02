@@ -424,7 +424,27 @@
     flex-basis: min(42vw, 168px);
   }
   .watch-actions {
-    gap: 6px;
+    gap: 8px;
+    width: 100%;
+  }
+  .watch-actions .watch-label,
+  .watch-subscribe .watch-label {
+    display: none;
+  }
+  .watch-subscribe {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+  }
+  .watch-actions button,
+  .watch-action-link {
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+  }
+  .watch-actions .icon-btn {
+    padding: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
