@@ -13,13 +13,7 @@ type BiggestChannelsType = {
 
 export type BiggestChannelsStatsType = BiggestChannelsType[];
 
-const loadStatsBiggestChannels = async (order: BiggestChannelsOrderType) => {
-  const searchParams = new URLSearchParams();
-  searchParams.append('order', order);
-
-  return APIClient<BiggestChannelsStatsType>(
-    `/api/stats/biggestchannels/?${searchParams.toString()}`,
-  );
-};
+const loadStatsBiggestChannels = async (order: BiggestChannelsOrderType) =>
+  APIClient<BiggestChannelsStatsType>(`/api/stats/biggestchannels/?order=${order}`);
 
 export default loadStatsBiggestChannels;

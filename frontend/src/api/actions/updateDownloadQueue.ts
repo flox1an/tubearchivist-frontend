@@ -8,20 +8,10 @@ type UpdateDownloadQueueType = {
 };
 
 const updateDownloadQueue = async (params: UpdateDownloadQueueType) => {
-  const urls = [];
-  const containsMultiple = params.youtubeIdStrings.includes('\n');
-
-  if (containsMultiple) {
-    const youtubeIds = params.youtubeIdStrings.split('\n');
-
-    youtubeIds.forEach(youtubeId => {
-      if (youtubeId.trim()) {
-        urls.push({ youtube_id: youtubeId, status: 'pending' });
-      }
-    });
-  } else {
-    urls.push({ youtube_id: params.youtubeIdStrings, status: 'pending' });
-  }
+  const urls = params.youtubeIdStrings
+    .split('\n')
+    .filter((id, _, lines) => lines.length === 1 || id.trim())
+    .map(youtubeId => ({ youtube_id: youtubeId, status: 'pending' }));
 
   const searchParams = new URLSearchParams();
   if (params.autostart === true) searchParams.append('autostart', 'true');
@@ -31,7 +21,7 @@ const updateDownloadQueue = async (params: UpdateDownloadQueueType) => {
 
   return APIClient(endpoint, {
     method: 'POST',
-    body: { data: [...urls] },
+    body: { data: urls },
   });
 };
 
