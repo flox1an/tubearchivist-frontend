@@ -1,5 +1,5 @@
 import getApiUrl from '../configuration/getApiUrl';
-import defaultVideoThumb from '/img/default-video-thumb.jpg';
+import defaultVideoThumb from '/img/default-video-thumb.svg';
 
 type VideoThumbailProps = {
   videoThumbUrl: string | undefined | null;
