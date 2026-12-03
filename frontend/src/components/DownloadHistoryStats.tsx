@@ -18,7 +18,7 @@ const DownloadHistoryStats = ({ downloadHistoryStats, useSIUnits }: DownloadHist
     <div className="settings-table-wrap"><table className="data-table">
       <thead><tr><th>Date</th><th className="num">Count</th><th className="num">Size</th></tr></thead>
       <tbody>{downloadHistoryStats.map(({ date, count, media_size }) => (
-        <tr key={date}><td>{formatDate(date)}</td><td className="num">{formatNumbers(count)}</td><td className="num">{humanFileSize(media_size, useSIUnits)}</td></tr>
+        <tr key={date}><td data-label="Date">{formatDate(date)}</td><td className="num" data-label="Count">{formatNumbers(count)}</td><td className="num" data-label="Size">{humanFileSize(media_size, useSIUnits)}</td></tr>
       ))}</tbody>
     </table></div>
   );

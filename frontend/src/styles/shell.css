@@ -353,6 +353,16 @@
   background: var(--surface-2);
   box-shadow: var(--shadow);
 }
+@media (max-width: 680px) {
+  .task-popover {
+    position: fixed;
+    top: calc(var(--topbar-h) + 6px);
+    left: max(8px, var(--safe-left));
+    right: max(8px, var(--safe-right));
+    width: auto;
+    max-height: min(70dvh, calc(100dvh - var(--topbar-h) - 70px - var(--safe-bottom)));
+  }
+}
 .task-empty {
   margin: 0;
   padding: 10px;
@@ -370,6 +380,7 @@
 .task-item > div:first-child {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .task-item p {
   margin: 2px 0 0;

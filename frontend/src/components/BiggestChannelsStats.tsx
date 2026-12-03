@@ -37,7 +37,7 @@ const BiggestChannelsStats = ({
       </div>
       {!rows?.length ? <p className="empty-state">No channels found</p> : <div className="settings-table-wrap"><table className="data-table">
         <thead><tr><th>Channel</th><th className="num">Videos</th><th className="num">Duration</th><th className="num">Media size</th></tr></thead>
-        <tbody>{rows.map(({ id, name, doc_count, duration_str, media_size }) => <tr key={id}><td><Link to={Routes.Channel(id)}>{name}</Link></td><td className="num">{formatNumbers(doc_count)}</td><td className="num">{duration_str}</td><td className="num">{humanFileSize(media_size, useSIUnits)}</td></tr>)}</tbody>
+        <tbody>{rows.map(({ id, name, doc_count, duration_str, media_size }) => <tr key={id}><td data-label="Channel"><Link to={Routes.Channel(id)}>{name}</Link></td><td className="num" data-label="Videos">{formatNumbers(doc_count)}</td><td className="num" data-label="Duration">{duration_str}</td><td className="num" data-label="Media size">{humanFileSize(media_size, useSIUnits)}</td></tr>)}</tbody>
       </table></div>}
     </>
   );

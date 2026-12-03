@@ -191,6 +191,54 @@
 .data-table .num {
   text-align: right;
 }
+.data-table-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 680px) {
+  .data-table thead {
+    display: none;
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table tr:last-child {
+    border-bottom: 0;
+  }
+  .data-table td,
+  .data-table td.num {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .data-table-actions {
+    justify-content: flex-end;
+  }
+}
 
 /* inline notice (help text, warnings) */
 .notice {
@@ -223,7 +271,7 @@
 }
 
 /* dashboard, scheduling, actions */
-.settings-table-wrap { overflow-x: auto; }
+.settings-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
 .settings-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .watch-progress-bar { height: 5px; background: var(--surface-3); border-radius: 999px; overflow: hidden; margin: 10px 0; }
 .watch-progress-bar span { display: block; height: 100%; background: var(--accent); }
